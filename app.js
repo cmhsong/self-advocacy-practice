@@ -464,13 +464,13 @@ function goTurn(i){
 }
 function afterThem(){
   talk(false);
-  S.phase = state.mode==='choose'&&S.opts.length>1 ? 'choose' : state.mode==='free' ? 'free' : 'say';
+  S.phase = S.real ? 'free' : state.mode==='choose'&&S.opts.length>1 ? 'choose' : state.mode==='free' ? 'free' : 'say';
   paintStage(); autoRead();
 }
 function autoRead(){
   if(state.auto!=='on'||!S) return; const t=S.turns[S.i], q=id=>$(id);
   if(S.phase==='choose') readOpts();
-  else if(S.phase==='free') narrate('내 말로 대답해 보세요. '+t.tip,q('st-free'));
+  else if(S.phase==='free') narrate(S.real?'내 말로 대답해 보세요.':'내 말로 대답해 보세요. '+t.tip,q('st-free'));
   else if(S.phase==='say') readList((S.fb==='good'?[{text:'좋아요. 내 마음을 또렷하게 말했어요.',el:q('st-fb')}]:[]).concat([{text:'이렇게 말해요.',el:null},{text:t.good,el:q('st-line')}]));
   else if(S.phase==='after') readSents(q('st-after'));
 }
@@ -513,6 +513,11 @@ function paintStage(){
       return `<div class="opt${no?' no':''}" data-k="${o[0]}"><span class="n">${no?'✕':k+1}</span><button class="pick" data-s="pick" data-k="${o[0]}"${no?' disabled':''}>${esc(o[1])}</button><button class="btn say" data-s="ropt" data-k="${o[0]}" aria-label="${k+1}번 읽어 주기">🔊</button></div>`; }).join('')}</div>
       ${S.fb&&S.fb!=='good'?`<div class="fb bad" id="st-fb">${FB[S.fb]}</div>`:''}`;
     ctrl=again+`<button class="btn ghost" data-s="ropts">🔊 보기 읽어 주기</button>`;
+  } else if(P==='free'&&S.real){   /* 실전: 답변 예시를 숨기고 스스로 말한다 */
+    body=`<div class="model" id="st-free"><div class="k">🙋 내 말로 대답해 보세요 · 상대를 보고 소리 내어 말해요</div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button><button class="btn ghost small" data-s="model">💡 예시 답 보기</button></div>
+      <div class="rate" id="st-rate">스스로 점검 ${Object.keys(RATE).map(k=>`<button data-s="rate" data-v="${k}" aria-pressed="${S.log[S.i].rate===k}">${RATE[k]}</button>`).join('')}</div></div>`;
+    ctrl=`<button class="btn ghost" data-s="prev"${S.i>0?'':' disabled'}>◀ 이전</button>`+again+`<button class="btn" data-s="next">${last?(cur.end.trim()?'마무리 듣기 ▶':'연습 마치기 ✔'):'다음 대화 ▶'}</button>`;
   } else if(P==='free'){
     body=`<div class="model" id="st-free"><div class="k">🙋 내 말로 대답해 보세요</div>${t.tip?`<div class="tip">💡 ${esc(t.tip)}</div>`:''}</div>`;
     ctrl=again+`<button class="btn" data-s="model">모범 대사 보기 ▶</button>`;
