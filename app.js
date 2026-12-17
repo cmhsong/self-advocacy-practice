@@ -18,45 +18,68 @@ function download(name,blob){ const a=document.createElement('a'), u=URL.createO
 const today=()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); return {date:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`, time:`${p(d.getHours())}:${p(d.getMinutes())}`, stamp:`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}; };
 const safeName=s=>String(s).replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40)||'이름없음';
 
-const PTYPES={kind:'다정한',bright:'활기찬',blank:'무표정한',strict:'엄격한',careful:'꼼꼼한',boss:'위엄 있는',senior:'나이 지긋한'};
 const MODES={choose:'알맞은 말 고르기',follow:'듣고 따라 말하기',free:'스스로 말하기'};
 
 /* ---------- 상황 모양 맞추기 (저장소·가져오기·링크에서 온 자료를 안전하게) ---------- */
+function normFx(f){ const o={}; if(f&&typeof f==='object') FX.forEach(([k,,,,min])=>{ const v=num(f[k],min,100); if(v) o[k]=v; }); return o; }
 function normWho(w){ w=w||{}; return {
   role:str(w.role,20)||'상대', age:AGE_K[w.age]?w.age:'adult', gender:w.gender==='m'?'m':'f', outfit:OUTFITS[w.outfit]?w.outfit:'casual',
   seed:(w.seed>>>0)||1, glasses:w.glasses===true||w.glasses===false?w.glasses:null, expr:EXPRS[w.expr]?w.expr:'neutral',
   yaw:num(w.yaw,-35,35), pitch:num(w.pitch,-20,20), tilt:num(w.tilt,-15,15),
   vg:w.vg==='m'||w.vg==='f'?w.vg:'', voice:num(w.voice,0,5), tone:TONES[w.tone]?w.tone:'kind',
-  mode:w.mode==='photo'?'photo':'draw', ptype:PTYPES[w.ptype]?w.ptype:'kind', face:num(w.face,0,2), photo:/^p[a-z0-9]{1,30}$/.test(w.photo||'')?w.photo:'' }; }
+  mode:w.mode==='draw'?'draw':'real', person:PEOPLE[w.person]?w.person:'', photo:/^p[a-z0-9]{1,30}$/.test(w.photo||'')?w.photo:'', cut:w.cut!==false, fx:normFx(w.fx) }; }
 function norm(sc){ sc=sc||{}; return {
   id:/^[\w-]{1,40}$/.test(sc.id||'')?sc.id:uid('m'), title:str(sc.title,60)||'새 상황', cat:CATS[sc.cat]?sc.cat:'school', skill:SKILLS[sc.skill]?sc.skill:'refuse',
-  bg:BGS[sc.bg]?sc.bg:'classroom', desc:str(sc.desc,400), after:str(sc.after,300), who:normWho(sc.who),
+  bg:BGS[sc.bg]||/^b[a-z0-9]{1,30}$/.test(sc.bg||'')?sc.bg:'classroom', desc:str(sc.desc,400), after:str(sc.after,300), who:normWho(sc.who),
   turns:(Array.isArray(sc.turns)?sc.turns:[]).slice(0,12).map(t=>({them:str(t&&t.them,200), expr:t&&EXPRS[t.expr]?t.expr:'', good:str(t&&t.good,200), passive:str(t&&t.passive,200), aggressive:str(t&&t.aggressive,200), tip:str(t&&t.tip,200)})),
   end:str(sc.end,200), endExpr:EXPRS[sc.endExpr]?sc.endExpr:'' }; }
 
 /* ---------- 저장 ---------- */
-const SKEY='sa-practice-state-v1', MKEY='sa-practice-store-v1', PKEY='sa-practice-photos-v1', RKEY='sa-practice-records-v1';
+const SKEY='sa-practice-state-v1', MKEY='sa-practice-store-v1', PKEY='sa-practice-photos-v1', RKEY='sa-practice-records-v1', BKEY='sa-practice-bgs-v1';
 const BUILTIN=SCENARIOS.map(norm);
 const ls=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
 let mine=ls(MKEY,[]); mine=Array.isArray(mine)?mine.map(norm):[];
 let customs=ls(PKEY,[]); if(!Array.isArray(customs)) customs=[];
+let ubgs=ls(BKEY,[]); if(!Array.isArray(ubgs)) ubgs=[]; ubgs.forEach(b=>{ if(b&&b.id&&b.data) BG_USER[b.id]=b.data; });
 let recs=ls(RKEY,[]); if(!Array.isArray(recs)) recs=[];
-let state=Object.assign({cur:null,mode:'choose',speed:'0.9',text:'show',auto:'on',cam:'off',name:'',cat:'all'},ls(SKEY,{}));
+let state=Object.assign({cur:null,mode:'choose',speed:'0.9',text:'show',auto:'on',cam:'off',name:'',cat:'all',pip:null},ls(SKEY,{}));
 let cur=norm(state.cur||BUILTIN[0]);
 const save=()=>{ state.cur=cur; lsSet(SKEY,state); };
 const saveMine=()=>lsSet(MKEY,mine);
 const findSc=id=>mine.find(s=>s.id===id)||BUILTIN.find(s=>s.id===id);
 function load(sc){ cur=clone(sc); S=null; save(); }
 
-/* ---------- 인물 사진 ---------- */
-function photoOf(w){
-  if(w.mode!=='photo') return null;
-  const c=w.photo&&customs.find(x=>x.id===w.photo); if(c) return {src:c.data,meta:c.meta,custom:true};
-  const key=`${w.ptype}_${w.gender==='m'?'m':'f'}${w.face?w.face+1:''}`;
-  return {src:`img/${key}.jpg`, meta:(typeof FACE_META==='object'&&FACE_META[key])||null};
+/* ---------- 인물 ---------- */
+/* 실사 인물: 고른 사람이 없으면 나이·성별·옷에 맞는 사람을 쓴다 */
+function autoPerson(w){
+  const m=w.gender==='m', has=k=>PEOPLE[k]?k:'';
+  if(w.age==='student') return w.outfit==='uniform'?(m?'stu_m':'stu_f'):(m?'fri_m':'fri_f');
+  if(w.age==='senior') return m?'eld_m':'eld_f';
+  return m ? ({apron:'clerk_m',coat:'doc_m',work:'work_m',casual:has('man_m')||'clerk_m'}[w.outfit]||'teach_m')
+           : ({apron:'staff_f',work:'staff_f',casual:'mom_f',coat:has('doc_f')||'teach_f'}[w.outfit]||'teach_f');
 }
-const thumb=sc=>{ const ph=photoOf(sc.who); return pictureSVG(sc,{photo:ph&&ph.src,label:esc(sc.title)}); };
+function personOf(w){
+  if(w.mode!=='real') return null;
+  const c=w.photo&&customs.find(x=>x.id===w.photo);
+  if(c){ const cut=w.cut&&!!c.mask; return {key:c.id+(cut?':cut':''), data:c.data, mask:c.mask, rig:c.rig, cut, framed:!cut, custom:c}; }
+  const k=w.person||autoPerson(w); return {key:k, src:`people/${k}.webp`, rig:PEOPLE[k].rig, cut:true};
+}
+/* 멈춘 그림 한 장 (목록·학습지·돌아보기): 배경 + 인물 */
+let snapNo=0; const snapJobs=new Map();
+function thumb(sc,expr){
+  const w=sc.who, P=personOf(w); let inner;
+  if(P){ const id='s'+(++snapNo); snapJobs.set(id,{P,pars:facePars(w,expr)}); inner=`<img class="pp${P.framed?' framed':''}" alt="" data-snap="${id}">`; setTimeout(fillSnaps,0); }
+  else inner=`<div class="pa">${avatarSVG(w,{expr:expr||w.expr,still:true})}</div>`;
+  return `<div class="pic" role="img" aria-label="${esc(sc.title)}">${bgHTML(sc.bg,true)}${inner}</div>`;
+}
+let snapBusy=false;
+async function fillSnaps(){
+  if(snapBusy) return; snapBusy=true;
+  try{ while(snapJobs.size){ const [id,job]=snapJobs.entries().next().value; snapJobs.delete(id);
+    const im=document.querySelector(`img[data-snap="${id}"]`); if(!im) continue;
+    try{ im.src=faceSnapshot(await faceAsset(job.P),job.pars); }catch(e){} } } finally { snapBusy=false; }
+}
 let lives=[], liveRaf=0;
 function runLives(){
   if(liveRaf) return;
@@ -65,13 +88,22 @@ function runLives(){
     liveRaf=requestAnimationFrame(loop); };
   liveRaf=requestAnimationFrame(loop);
 }
-/* 배경 위에 인물을 올린다. 그림 인물은 SVG, 사진 인물은 캔버스(눈·입 움직임) */
+/* 배경 위에 인물을 올린다. 그림 인물은 SVG, 실사 인물은 캔버스(눈·눈동자·입·근육이 움직임).
+   같은 인물이면 새로 만들지 않고 표정만 부드럽게 바꾼다. */
 function mountScene(el,sc,expr){
-  const w=sc.who, ph=photoOf(w);
-  el.innerHTML=bgSVG(sc.bg)+(ph
-    ? `<div class="actor photo" style="transform:translateX(-50%) perspective(900px) rotateY(${w.yaw*.9}deg) rotateX(${-w.pitch*.8}deg) rotate(${w.tilt}deg)"><canvas role="img" aria-label="${esc(w.role)}"></canvas></div>`
-    : `<div class="actor">${avatarSVG(w,{expr,label:esc(w.role)})}</div>`);
-  if(ph){ lives=lives.filter(x=>x.el!==el); lives.push({el,f:new LiveFace(el.querySelector('canvas'),ph.src,ph.meta)}); runLives(); }
+  const w=sc.who, P=personOf(w), old=el._rf;
+  if(!P){ if(old&&old.f) old.f.dispose(); el._rf=null; lives=lives.filter(x=>x.el!==el);
+    el.innerHTML=bgHTML(sc.bg)+`<div class="actor">${avatarSVG(w,{expr,label:esc(w.role)})}</div>`; return; }
+  const pars=facePars(w,expr), key=P.key+'|'+sc.bg;
+  if(old&&old.key===key&&old.cv.isConnected){ old.pars=pars; if(old.f) old.f.setPose(pars); old.cv.setAttribute('aria-label',w.role); return; }
+  if(old&&old.f) old.f.dispose(); lives=lives.filter(x=>x.el!==el);
+  el.innerHTML=bgHTML(sc.bg)+`<div class="actor real${P.framed?' framed':''}"><canvas role="img" aria-label="${esc(w.role)}"></canvas></div>`;
+  const slot=el._rf={key,cv:el.querySelector('canvas'),pars,f:null};
+  (async()=>{
+    if(P.custom&&!P.custom.rig&&await upgradeCustom(P.custom)){ lsSet(PKEY,customs); P.rig=P.custom.rig; }
+    const asset=await faceAsset(P); if(el._rf!==slot||!slot.cv.isConnected) return;
+    slot.f=new RealFace(slot.cv,asset,slot.pars); slot.f.still(); lives.push({el,f:slot.f}); runLives();
+  })().catch(()=>{});
 }
 
 /* ============================================================
@@ -203,25 +235,84 @@ const storeJSON=()=>JSON.stringify({app:'self-advocacy-practice',version:1,saved
 const opt=(v,t,sel)=>`<option value="${v}"${sel?' selected':''}>${t}</option>`;
 const exprOpts=(v,first)=>opt('',first,!v)+Object.keys(EXPRS).map(k=>opt(k,`${EXPRS[k].e} ${EXPRS[k].n}`,v===k)).join('');
 function refreshPV(){ mountScene($('pv'),cur,cur.who.expr); }
+const isCustom=w=>!!(w.photo&&customs.some(c=>c.id===w.photo));
+function renderPeople(){
+  $('w-people').innerHTML=customs.map(c=>`<button data-photo="${c.id}" title="찍거나 넣은 사진"><img src="${c.data}" alt="내 사진"><span>내 사진</span></button>`).join('')
+    +Object.keys(PEOPLE).map(k=>`<button data-v="${k}" title="${PEOPLE[k].n}"><img src="people/t/${k}.webp" alt="${PEOPLE[k].n}" loading="lazy"><span>${PEOPLE[k].n}</span></button>`).join('');
+}
+function renderBgs(){
+  $('e-bgs').innerHTML=ubgs.map(b=>`<button data-v="${b.id}" title="내가 넣은 배경">${bgHTML(b.id)}내 배경</button>`).join('')
+    +Object.keys(BGS).map(k=>`<button data-v="${k}" title="${BGS[k].n}">${bgHTML(k,true)}${BGS[k].n}</button>`).join('');
+}
+/* 내 사진을 배경으로 넣는다: 16:9로 잘라 이 기기에만 저장 */
+async function addBg(file){
+  const msg=$('bgmsg');
+  try{ const url=URL.createObjectURL(file); let im; try{ im=await loadImg(url); } finally { URL.revokeObjectURL(url); }
+    const W=1280, H=720, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const k=Math.max(W/im.naturalWidth,H/im.naturalHeight), sw=W/k, sh=H/k, c=cv.getContext('2d'); c.imageSmoothingQuality='high';
+    c.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,0,0,W,H);
+    const b={id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1e4), data:cv.toDataURL('image/jpeg',.8)};
+    ubgs.unshift(b); while(ubgs.length>6){ delete BG_USER[ubgs.pop().id]; }
+    let kept=lsSet(BKEY,ubgs); while(!kept&&ubgs.length>1){ delete BG_USER[ubgs.pop().id]; kept=lsSet(BKEY,ubgs); }
+    BG_USER[b.id]=b.data; cur.bg=b.id; imgCache={};
+    msg.textContent=kept?'✔ 배경 사진을 넣었습니다. (이 기기에만 저장됩니다)':'⚠️ 저장 공간이 부족해 창을 닫으면 배경이 사라집니다.';
+    save(); renderBgs(); syncEditor(); refreshPV();
+  }catch(e){ msg.textContent='⚠️ 이 사진은 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.'; }
+}
 function syncEditor(){
-  const w=cur.who, photo=w.mode==='photo';
+  const w=cur.who, real=w.mode==='real', custom=real&&isCustom(w), sel=custom?w.photo:(w.person||autoPerson(w));
   $('w-mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===w.mode));
-  $('w-draw').hidden=photo; $('w-photo').hidden=!photo;
+  $('w-real').hidden=!real; $('w-draw').hidden=real; $('w-fxbox').hidden=!real;
+  $('w-people').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.photo||b.dataset.v)===sel));
   $('w-exprs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===w.expr));
-  $('w-ptypes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===w.ptype));
   $('e-bgs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cur.bg));
-  $('w-stock').hidden=!(w.photo&&customs.some(c=>c.id===w.photo));
+  $('e-bgdel').hidden=!BG_USER[cur.bg];
+  $('w-del').hidden=!custom; $('w-cut').checked=w.cut; $('w-cutrow').hidden=!customs.length;
   ['yaw','pitch','tilt'].forEach(k=>{ $('w-'+k).value=w[k]; $('w-'+k+'-o').textContent=(w[k]>0?'+':'')+w[k]+'°'; });
+  $('w-fx').querySelectorAll('input').forEach(i=>{ const v=w.fx[i.dataset.k]||0; i.value=v; i.nextElementSibling.textContent=(v>0?'+':'')+v; });
   const g=vGender(w); $('w-voice').innerHTML=opt(0,`자동 (${VOICES[g][voiceNo(Object.assign({},w,{voice:0}))][0]})`,!w.voice)+VOICES[g].map((v,i)=>opt(i+1,`${v[0]} · ${v[1]}`,w.voice===i+1)).join('');
 }
 function fillEditor(){
   const w=cur.who;
   $('e-title').value=cur.title; $('e-desc').value=cur.desc; $('e-after').value=cur.after; $('e-end').value=cur.end;
   $('e-cat').value=cur.cat; $('e-skill').value=cur.skill; $('e-endexpr').innerHTML=exprOpts(cur.endExpr,'표정: 기본');
-  $('w-role').value=w.role; $('w-age').value=w.age; $('w-gender').value=w.gender; $('w-pgender').value=w.gender; $('w-outfit').value=w.outfit;
+  $('w-role').value=w.role; $('w-age').value=w.age; $('w-gender').value=w.gender; $('w-outfit').value=w.outfit;
   $('w-glasses').value=w.glasses===true?'1':w.glasses===false?'0':''; $('w-vg').value=w.vg; $('w-tone').value=w.tone;
   $('sharebox').hidden=true; $('upmsg').textContent='';
-  syncEditor(); renderTurns(); refreshPV();
+  renderPeople(); syncEditor(); renderTurns(); refreshPV();
+}
+/* 찍거나 고른 사진을 인물로 넣는다: 얼굴 찾기 + 배경 지우기 (모두 이 기기 안에서) */
+async function addPhoto(blob){
+  const msg=$('upmsg'); msg.textContent='⏳ 사진에서 얼굴을 찾고 배경을 지우는 중… (처음에는 조금 걸려요)';
+  try{ const {c,modelFailed}=await makeCustom(blob);
+    customs.push(c); while(customs.length>6) customs.shift();
+    let kept=lsSet(PKEY,customs); while(!kept&&customs.length>1){ customs.shift(); kept=lsSet(PKEY,customs); }
+    cur.who.mode='real'; cur.who.photo=c.id;
+    msg.textContent = modelFailed ? '⚠️ 얼굴 인식 도구를 불러오지 못해 움직임 없이 사진만 넣었습니다. 인터넷 연결을 확인해 주세요.'
+      : !c.rig ? '⚠️ 얼굴을 찾지 못해 움직임 없이 사진만 넣었습니다. 얼굴이 정면으로 크게 나온 사진을 써 보세요.'
+      : !kept ? '⚠️ 저장 공간이 부족해 창을 닫으면 사진이 사라집니다.'
+      : c.mask ? '✔ 사진을 넣고 배경을 지웠습니다. 눈·눈동자·입·표정이 움직입니다.' : '✔ 사진을 넣었습니다. (배경은 지우지 못했습니다.) 눈·입·표정이 움직입니다.';
+    save(); renderPeople(); syncEditor(); refreshPV();
+  }catch(err){ msg.textContent='⚠️ 이 사진은 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.'; }
+}
+/* 사진 찍기 */
+let shootStream=null, shootTimer=0;
+async function shootOpen(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ alert('이 브라우저에서는 카메라를 쓸 수 없습니다. 크롬이나 엣지에서 https 주소로 열어 주세요.'); return; }
+  try{ shootStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960},facingMode:'user'}}); }
+  catch(e){ alert('카메라를 쓸 수 없어요. 주소창 왼쪽의 자물쇠를 눌러 카메라를 「허용」으로 바꿔 주세요.'); return; }
+  const v=$('sh-v'), d=$('shoot'); v.srcObject=shootStream; v.play().catch(()=>{}); $('sh-count').textContent='';
+  if(d.showModal) d.showModal(); else d.setAttribute('open','');
+}
+function shootClose(){
+  clearInterval(shootTimer); shootTimer=0;
+  if(shootStream){ shootStream.getTracks().forEach(t=>t.stop()); shootStream=null; }
+  $('sh-v').srcObject=null; const d=$('shoot'); if(d.open){ if(d.close) d.close(); else d.removeAttribute('open'); }
+}
+function shootSnap(){
+  const v=$('sh-v'); if(!v.videoWidth) return;
+  const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(b=>{ shootClose(); if(b) addPhoto(b); },'image/jpeg',.92);
 }
 function renderTurns(){
   $('turns').innerHTML=cur.turns.map((t,i)=>`<div class="turn" data-i="${i}">
@@ -264,7 +355,7 @@ const b64u=bytes=>{ let s=''; bytes.forEach(b=>s+=String.fromCharCode(b)); retur
 const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const pipe=async(bytes,T)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
 async function pack(sc){
-  const o=clone(sc); delete o.id; o.who.photo='';
+  const o=clone(sc); delete o.id; o.who.photo=''; if(!BGS[o.bg]) o.bg='classroom';
   const bytes=new TextEncoder().encode(JSON.stringify(o));
   try{ if(window.CompressionStream) return 'z'+b64u(await pipe(bytes,CompressionStream)); }catch(e){}
   return 'j'+b64u(bytes);
@@ -283,36 +374,38 @@ function initEditor(){
   $('w-outfit').innerHTML=Object.keys(OUTFITS).map(k=>opt(k,OUTFITS[k])).join('');
   $('w-tone').innerHTML=Object.keys(TONES).map(k=>opt(k,TONES[k].n)).join('');
   $('w-exprs').innerHTML=Object.keys(EXPRS).map(k=>`<button data-v="${k}">${EXPRS[k].e} ${EXPRS[k].n}</button>`).join('');
-  $('w-ptypes').innerHTML=Object.keys(PTYPES).map(k=>`<button data-v="${k}">${PTYPES[k]}</button>`).join('');
-  $('e-bgs').innerHTML=Object.keys(BGS).map(k=>`<button data-v="${k}" title="${BGS[k].n}">${bgSVG(k)}${BGS[k].n}</button>`).join('');
+  $('w-fx').innerHTML=FX.map(([k,n,lo,hi,min])=>`<div class="slider fx"><span>${n}<small>${lo?lo+' ↔ '+hi:hi}</small></span><input type="range" data-k="${k}" min="${min}" max="100" step="5" aria-label="${n}"><output></output></div>`).join('');
+  renderBgs();
   const w=()=>cur.who, upd=()=>{ save(); syncEditor(); refreshPV(); }, on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
   [['e-title','title'],['e-desc','desc'],['e-after','after'],['e-end','end']].forEach(([id,k])=>on(id,'input',()=>{ cur[k]=$(id).value; save(); }));
   [['e-cat','cat'],['e-skill','skill'],['e-endexpr','endExpr']].forEach(([id,k])=>on(id,'change',()=>{ cur[k]=$(id).value; save(); }));
   on('w-role','input',()=>{ w().role=$('w-role').value.trim()||'상대'; save(); });
-  [['w-age','age'],['w-outfit','outfit'],['w-vg','vg'],['w-tone','tone']].forEach(([id,k])=>on(id,'change',()=>{ w()[k]=$(id).value; upd(); }));
-  ['w-gender','w-pgender'].forEach(id=>on(id,'change',()=>{ w().gender=$(id).value; $('w-gender').value=$('w-pgender').value=w().gender; upd(); }));
+  [['w-age','age'],['w-outfit','outfit'],['w-vg','vg'],['w-tone','tone']].forEach(([id,k])=>on(id,'change',()=>{ w()[k]=$(id).value; if(k==='age'||k==='outfit') w().person=''; upd(); }));
+  on('w-gender','change',()=>{ w().gender=$('w-gender').value; w().person=''; upd(); });
   on('w-voice','change',()=>{ w().voice=+$('w-voice').value; upd(); });
   on('w-glasses','change',()=>{ const v=$('w-glasses').value; w().glasses=v===''?null:v==='1'; upd(); });
   on('w-roll','click',()=>{ w().seed=newSeed(); upd(); });
   on('w-front','click',()=>{ w().yaw=w().pitch=w().tilt=0; upd(); });
   ['yaw','pitch','tilt'].forEach(k=>on('w-'+k,'input',()=>{ w()[k]=+$('w-'+k).value; upd(); }));
   const chip=(id,fn)=>on(id,'click',e=>{ const b=e.target.closest('button'); if(b){ fn(b.dataset.v); upd(); } });
-  chip('w-mode',v=>w().mode=v); chip('w-exprs',v=>w().expr=v); chip('w-ptypes',v=>{ w().ptype=v; w().photo=''; }); chip('e-bgs',v=>cur.bg=v);
-  on('w-pface','click',()=>{ w().photo=''; w().face=(w().face+1)%3; upd(); });
-  on('w-stock','click',()=>{ w().photo=''; upd(); });
+  chip('w-mode',v=>w().mode=v); chip('w-exprs',v=>w().expr=v); chip('e-bgs',v=>cur.bg=v);
+  on('w-people','click',e=>{ const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.photo) w().photo=b.dataset.photo;
+    else { const k=b.dataset.v; w().person=k; w().photo=''; w().gender=PEOPLE[k].g; w().age=PEOPLE[k].age; $('w-gender').value=w().gender; $('w-age').value=w().age; }
+    upd(); });
+  on('w-fx','input',e=>{ const k=e.target.dataset.k; if(!k) return; const v=+e.target.value; if(v) w().fx[k]=v; else delete w().fx[k]; upd(); });
+  on('w-fx0','click',()=>{ w().fx={}; upd(); });
+  on('w-cut','change',()=>{ w().cut=$('w-cut').checked; upd(); });
+  on('w-del','click',()=>{ if(!isCustom(w())||!confirm('이 사진을 지울까요?')) return; customs=customs.filter(c=>c.id!==w().photo); lsSet(PKEY,customs); w().photo=''; renderPeople(); upd(); });
+  on('e-bgadd','click',()=>{ $('bgfile').value=''; $('bgfile').click(); });
+  on('bgfile','change',e=>{ const f=e.target.files[0]; if(f) addBg(f); });
+  on('e-bgdel','click',()=>{ if(!BG_USER[cur.bg]||!confirm('이 배경 사진을 지울까요?')) return; ubgs=ubgs.filter(b=>b.id!==cur.bg); delete BG_USER[cur.bg]; lsSet(BKEY,ubgs); cur.bg='classroom'; $('bgmsg').textContent=''; renderBgs(); upd(); });
   on('w-up','click',()=>{ $('upfile').value=''; $('upfile').click(); });
-  on('upfile','change',async e=>{
-    const file=e.target.files[0], msg=$('upmsg'); if(!file) return;
-    msg.textContent='⏳ 사진에서 얼굴을 찾는 중… (처음에는 조금 걸려요)';
-    try{ const {c,modelFailed}=await makeCustom(file);
-      customs.push(c); while(customs.length>6) customs.shift();
-      w().photo=c.id; const kept=lsSet(PKEY,customs);
-      msg.textContent = modelFailed ? '⚠️ 얼굴 인식 도구를 불러오지 못해 움직임 없이 사진만 넣었습니다. 인터넷 연결을 확인해 주세요.'
-        : !c.meta ? '⚠️ 얼굴을 찾지 못해 움직임 없이 사진만 넣었습니다. 얼굴이 정면으로 크게 나온 사진을 써 보세요.'
-        : kept ? '✔ 사진을 넣었습니다. 말할 때 눈과 입이 움직입니다.' : '⚠️ 저장 공간이 부족해 창을 닫으면 사진이 사라집니다.';
-      upd();
-    }catch(err){ msg.textContent='⚠️ 이 파일은 사진으로 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.'; }
-  });
+  on('upfile','change',e=>{ const file=e.target.files[0]; if(file) addPhoto(file); });
+  on('w-shoot','click',shootOpen); on('sh-cancel','click',shootClose); on('sh-now','click',shootSnap);
+  on('sh-go','click',()=>{ if(shootTimer) return; let n=3; $('sh-count').textContent=n;
+    shootTimer=setInterval(()=>{ n--; if(n>0) $('sh-count').textContent=n; else { clearInterval(shootTimer); shootTimer=0; $('sh-count').textContent='📸'; shootSnap(); } },1000); });
+  on('shoot','close',shootClose);
   const pvTalk=text=>{ hush(); const pv=$('pv'); speakAs(text,w(),()=>pv.classList.add('talking'),()=>pv.classList.remove('talking')); };
   on('w-hear','click',()=>{ const t=cur.turns.find(t=>t.them.trim()); pvTalk(t?t.them:`안녕하세요. 저는 ${w().role}입니다.`); });
   on('e-endhear','click',()=>{ if(cur.end.trim()){ mountScene($('pv'),cur,cur.endExpr||w().expr); pvTalk(cur.end); } });
@@ -332,7 +425,7 @@ function initEditor(){
   on('e-share','click',async()=>{
     const url=await shareURL(cur), qr=qrSVG(url);
     $('sharebox').hidden=false; $('sharelink').value=url; $('shareqr').innerHTML=qr;
-    $('sharenote').textContent=(qr?'':'내용이 길어 QR은 만들 수 없습니다. 링크를 보내 주세요. ')+(cur.who.mode==='photo'&&cur.who.photo?'넣은 사진은 링크에 담기지 않습니다.':'');
+    $('sharenote').textContent=(qr?'':'내용이 길어 QR은 만들 수 없습니다. 링크를 보내 주세요. ')+(cur.who.mode==='real'&&isCustom(cur.who)?'찍거나 넣은 사진은 링크에 담기지 않아, 받는 사람에게는 기본 인물이 보입니다. ':'')+(BG_USER[cur.bg]?'내가 넣은 배경 사진도 링크에 담기지 않습니다.':'');
   });
   on('sharecopy','click',async()=>{ try{ await navigator.clipboard.writeText($('sharelink').value); toast('링크를 복사했습니다.'); }catch(e){ $('sharelink').select(); document.execCommand('copy'); toast('링크를 복사했습니다.'); } });
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-read]'); if(!b) return; const el=$(b.dataset.read); hush(); if(el.value.trim()) narrate(el.value,el); });
@@ -433,9 +526,36 @@ function paintStage(){
   $('st-body').innerHTML=body; $('st-ctrl').innerHTML=ctrl;
   $('b-cam').classList.toggle('on',!!cam); $('b-cam').textContent=cam?'📷 카메라·마이크 끄기':'📷 카메라·마이크';
   $('b-vrec').classList.toggle('recing',!!vrec); $('b-vrec').textContent=vrec?'⏹ 녹화 끝내기':'⏺ 녹화';
-  $('campip').hidden=!cam;
+  $('campip').hidden=!cam; if(cam) pipApply();
+}
+/* 카메라 창: 끌어서 옮기기 · 크기 바꾸기 · 고정 */
+const PIP0={x:.75,y:.5,w:.23,lock:false};
+function pipFix(){
+  const p=state.pip=Object.assign({},PIP0,state.pip||{}), box=$('campip').parentElement, bw=box.clientWidth||1280, bh=box.clientHeight||720;
+  p.w=cl(+p.w||PIP0.w,.12,.7); let hf=p.w*bw*.75/bh; if(hf>.96){ p.w=.96*bh/(bw*.75); hf=.96; }
+  p.x=cl(+p.x||0,0,1-p.w); p.y=cl(+p.y||0,0,1-hf); return {p,hf};
+}
+function pipApply(){
+  const {p}=pipFix(), el=$('campip'), b=$('pip-lock');
+  el.style.left=(p.x*100)+'%'; el.style.top=(p.y*100)+'%'; el.style.width=(p.w*100)+'%';
+  el.classList.toggle('locked',!!p.lock); b.setAttribute('aria-pressed',!!p.lock); b.textContent=p.lock?'📌 고정됨':'📌 고정';
+}
+function initPip(){
+  const el=$('campip'), box=el.parentElement; let drag=null;
+  el.addEventListener('pointerdown',e=>{ if(state.pip.lock||e.target.closest('button')) return; const r=box.getBoundingClientRect(), p=state.pip;
+    drag={grip:!!e.target.closest('.grip'),sx:e.clientX,sy:e.clientY,x:p.x,y:p.y,w:p.w,bw:r.width||1,bh:r.height||1}; try{ el.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); });
+  el.addEventListener('pointermove',e=>{ if(!drag) return; const p=state.pip, dx=(e.clientX-drag.sx)/drag.bw, dy=(e.clientY-drag.sy)/drag.bh;
+    if(drag.grip){ const right=drag.x+drag.w; p.w=cl(drag.w-dx,.12,Math.min(.7,right)); p.x=right-p.w; p.y=drag.y; }   /* 왼쪽 아래 손잡이: 오른쪽 위를 붙잡고 크기를 바꾼다 */
+    else { p.x=drag.x+dx; p.y=drag.y+dy; }
+    pipApply(); });
+  const end=()=>{ if(drag){ drag=null; save(); } }; el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  $('pip-lock').onclick=()=>{ state.pip.lock=!state.pip.lock; save(); pipApply(); toast(state.pip.lock?'📌 카메라 창을 고정했습니다.':'카메라 창을 다시 옮기거나 크기를 바꿀 수 있습니다.'); };
+  const size=d=>{ const p=state.pip, c=p.x+p.w/2; p.w=cl(p.w+d,.12,.7); p.x=c-p.w/2; save(); pipApply(); };
+  $('pip-big').onclick=()=>size(.05); $('pip-small').onclick=()=>size(-.05);
+  window.addEventListener('resize',()=>{ if(cam) pipApply(); }); pipFix();
 }
 function initStage(){
+  initPip();
   $('s3').addEventListener('click',e=>{
     const v=e.target.closest('[data-v="save"]'); if(v){ saveVideo(); return; }
     const b=e.target.closest('[data-s]'); if(!b||!S) return; const a=b.dataset.s, t=S.turns[S.i];
@@ -520,6 +640,7 @@ function camLoop(){
   };
   camRaf=requestAnimationFrame(step);
 }
+const srcImg=(key,src)=>{ if(!imgCache[key]){ const im=new Image(); im.src=src; imgCache[key]=im; } return imgCache[key]; };
 const svgImg=(key,make)=>{ if(!imgCache[key]){ const im=new Image(); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(make()); imgCache[key]=im; } return imgCache[key]; };
 const ready=im=>im&&im.complete&&im.naturalWidth>0;
 function coverDraw(c,src,sw,sh,x,y,w,h){ const k=Math.max(w/sw,h/sh), cw=w/k, ch=h/k; c.drawImage(src,(sw-cw)/2,(sh-ch)*.2,cw,ch,x,y,w,h); }
@@ -527,15 +648,17 @@ function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,
 /* 녹화 화면 한 장: 배경 + 상대 인물 + 내 모습 + 자막 */
 function drawRec(now){
   const c=vcv.getContext('2d'), W=1280, H=720, w=cur.who, FONT='"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-  const bg=svgImg('bg:'+cur.bg,()=>bgSVG(cur.bg,'width="1600" height="900"'));
+  const bg=BG_USER[cur.bg]?srcImg('bg:'+cur.bg,BG_USER[cur.bg]):BG_REAL[cur.bg]?srcImg('bg:'+cur.bg,`bg/${cur.bg}.jpg`):svgImg('bg:'+cur.bg,()=>bgSVG(cur.bg,'width="1600" height="900"'));
+  const pip=cam&&cam.hasVideo?pipFix().p:null;
   c.fillStyle='#cfd8e2'; c.fillRect(0,0,W,H); if(ready(bg)) c.drawImage(bg,0,0,W,H);
-  const talking=$('st-scene').classList.contains('talking'), live=$('st-scene').querySelector('canvas'), ax=cam&&cam.hasVideo?500:640;
-  if(live&&live.width>1){ const ph=600, pw=450, x=ax-pw/2, y=H-ph-40; c.save(); rr(c,x-8,y-8,pw+16,ph+16,20); c.fillStyle='#fff'; c.fill(); rr(c,x,y,pw,ph,14); c.clip(); coverDraw(c,live,live.width,live.height,x,y,pw,ph); c.restore(); }
+  const talking=$('st-scene').classList.contains('talking'), live=$('st-scene').querySelector('.actor.real canvas'), framed=live&&live.parentElement.classList.contains('framed'), ax=!pip?640:pip.x+pip.w/2>.5?500:780;
+  if(live&&live.width>1&&!framed){ const ah=690, aw=ah*.75; c.drawImage(live,ax-aw/2,H-ah,aw,ah); }
+  else if(live&&live.width>1){ const ph=600, pw=450, x=ax-pw/2, y=H-ph-40; c.save(); rr(c,x-8,y-8,pw+16,ph+16,20); c.fillStyle='#fff'; c.fill(); rr(c,x,y,pw,ph,14); c.clip(); coverDraw(c,live,live.width,live.height,x,y,pw,ph); c.restore(); }
   else { const open=talking&&Math.floor(now/130)%2===0, ex=S&&S.expr||w.expr;
     const im=svgImg(`av:${ex}:${open?1:0}`,()=>avatarSVG(w,{expr:ex,still:true,open,attrs:'width="800" height="960"'}));
     const fb=svgImg(`av:${ex}:0`,()=>avatarSVG(w,{expr:ex,still:true,attrs:'width="800" height="960"'})), use=ready(im)?im:fb;
     if(ready(use)){ const ah=630, aw=ah*400/480; c.drawImage(use,ax-aw/2,H-ah,aw,ah); } }
-  if(cam&&cam.hasVideo){ const v=$('st-cam'), pw=380, ph=285, x=W-pw-28, y=H-ph-110;
+  if(pip){ const v=$('st-cam'), pw=Math.round(pip.w*W), ph=Math.round(pw*.75), x=Math.round(pip.x*W), y=Math.max(6,Math.min(H-ph-6,Math.round(pip.y*H)));
     c.save(); rr(c,x-6,y-6,pw+12,ph+12,20); c.fillStyle='#fff'; c.fill(); rr(c,x,y,pw,ph,14); c.clip();
     if(v.videoWidth){ c.translate(x+pw,y); c.scale(-1,1); coverDrawC(c,v,v.videoWidth,v.videoHeight,0,0,pw,ph); } else { c.fillStyle='#111'; c.fillRect(x,y,pw,ph); }
     c.restore(); c.fillStyle='#23785a'; rr(c,x+10,y+10,54,30,15); c.fill(); c.fillStyle='#fff'; c.font=`800 20px ${FONT}`; c.textAlign='center'; c.fillText('나',x+37,y+32); }
@@ -716,10 +839,12 @@ const TOURS={
      ['#b-new','새 상황 만들기','우리 반 학생에게 꼭 필요한 상황을 직접 만들 수 있습니다.'],
      ['#b-tour','화면 안내','어느 화면에서든 이 단추를 누르면 그 화면의 사용법을 알려 줍니다.']],
   2:[['#pv','미리 보기','고친 내용이 바로 이 그림에 나타납니다.'],
+     ['#w-people','인물 고르기','실사 인물을 고르거나, 「사진 찍기」·「사진 넣기」로 직접 인물을 만듭니다. 배경은 자동으로 지워집니다.'],
      ['#w-exprs','표정','인물의 기본 표정을 고릅니다. 대사마다 표정을 따로 정할 수도 있습니다.'],
+     ['#w-fx','얼굴 움직임','눈 뜨기, 눈동자, 눈썹, 미간·볼 근육, 입꼬리, 입술 모양을 막대로 하나씩 움직입니다.'],
      ['#w-yaw','얼굴 각도','막대를 움직여 얼굴을 좌우·위아래로 돌리거나 갸웃하게 기울입니다.'],
      ['#w-vg','목소리','남·여 목소리, 나이(어린이~노년), 말투를 정하고 「들어 보기」로 확인합니다.'],
-     ['#e-bgs','배경','상황에 맞는 장소를 고릅니다.'],
+     ['#e-bgs','배경','상황에 맞는 장소 사진을 고릅니다.'],
      ['#genbox','대사 자동 만들기','세 가지만 쓰면 자기옹호 기술의 순서에 맞는 대화 3개를 만들어 줍니다.'],
      ['#turns','대사 입력','상대의 말과 내가 할 말을 씁니다. 🔊 단추로 바로 들어 볼 수 있습니다.'],
      ['#e-save','저장과 나누기','내 저장소에 저장하고, 링크나 QR로 학생에게 보낼 수 있습니다.']],

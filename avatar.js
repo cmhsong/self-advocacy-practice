@@ -224,6 +224,10 @@ const BG_DRAW={
     +_R(1230,400,220,80,'#fee500','rx="30"')+`<path d="M1270 440h140" stroke="#b8a400" stroke-width="12" stroke-linecap="round"/>`
     +_C(215,620,70,'#ffffff18')+_T(215,646,80,'#fff','💬')+_C(1385,640,70,'#ffffff18')+_T(1385,666,80,'#fff','📷')
 };
+/* 실사 배경 사진이 있는 장소 (없으면 그림 배경을 쓴다) */
+const BG_REAL={classroom:1,hallway:1,cafeteria:1,store:1,cafe:1,busstop:1,bus:1,hospital:1};
+const BG_USER={};   /* 내가 넣은 배경 사진: 이름 → 그림 */
+const bgHTML=(key,small)=>BG_USER[key]?`<img class="bg" src="${BG_USER[key]}" alt="" draggable="false">`:BG_REAL[key]?`<img class="bg" src="bg/${small?'t/':''}${key}.jpg" alt="" draggable="false">`:bgSVG(key);
 const bgSVG=(key,attrs)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" class="bg" ${attrs||''} aria-hidden="true">${(BG_DRAW[key]||BG_DRAW.classroom)()}</svg>`;
 
 /* 배경과 인물을 한 장의 그림으로 (목록·학습지용). photo: {src} 를 주면 사진 인물 */

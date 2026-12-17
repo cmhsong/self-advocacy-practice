@@ -9,7 +9,10 @@
 ## 기능
 
 - **상황·대사 저장소**: 학교·가게·직장·교통·병원·집·안전 20가지 기본 상황(`scenarios.js`), 내가 만든 상황 저장, 파일 내보내기·가져오기, 링크·QR로 나누기
-- **인물 설정**: 나이대·성별·옷, 표정 8가지, 얼굴 각도(좌우·위아래·기울기), 사진 인물(실사 사진 또는 직접 넣은 사진, 눈·입 움직임)
+- **인물 설정**: 실사 인물 13명(AI 생성, 실존 인물 아님) 또는 그림 인물, 표정 8가지, 얼굴 움직임 막대 9개(눈 뜨기·눈동자·눈썹·미간·볼·입꼬리·입술·입 벌리기), 얼굴 각도(좌우·위아래·기울기)
+- **사진 찍기·넣기와 배경 지우기**: 카메라로 찍거나 넣은 사진에서 얼굴을 찾아 인물로 만들고, 배경을 자동으로 지움 (기기 안에서만 처리)
+- **실사 배경과 배경 사진 추가**: 장소별 실사 배경, 내 사진을 배경으로 추가
+- **카메라 창**: 실전 모드에서 내 카메라 창을 옮기고, 크기를 바꾸고, 고정
 - **배경 15가지**: 교실, 복도, 급식실, 편의점, 식당, 버스 정류장, 버스 안, 병원, 사무실, 작업장, 길거리, 공원, 집, 주민센터, 온라인 대화
 - **대사 입력**: 상대의 말(대사별 표정), 내가 할 말(자기옹호), 소극적·공격적인 말, 도움말 / 세 문장으로 대화 3개를 만드는 자동 만들기
 - **목소리**: 남·여, 나이 5가지, 말투 6가지 (브라우저 음성 합성)
@@ -28,7 +31,9 @@
 | `app.js` | 동작(저장소, 설정, 읽기, 연습, 카메라·녹화, 기록, 학습지) |
 | `avatar.js` | 인물 그림과 배경 그림(SVG) |
 | `scenarios.js` | 기본 상황·대사 저장소, 자기옹호 기술, 목소리·말투 |
-| `liveface.js`, `faces.js`, `img/` | 사진 인물의 눈·입 움직임과 실사 사진(AI 생성, 실존 인물 아님) |
+| `realface.js` | 실사 인물 엔진: 얼굴 찾기, 배경 지우기, WebGL로 눈·눈동자·눈썹·볼·입 움직이기 |
+| `people.js`, `people/` | 실사 인물 사진(배경을 지운 WebP)과 얼굴 뼈대 좌표 |
+| `bg/` | 실사 배경 사진 |
 | `manual.html`, `manual/` | 사용 설명서 |
 | `vendor/` | 오픈 소스 |
 
@@ -36,7 +41,7 @@
 
 ## 오픈 소스
 
-- [MediaPipe](https://github.com/google-ai-edge/mediapipe) Face Landmarker — Apache-2.0 (넣은 사진의 눈·입 위치 찾기, CDN에서 불러옴)
+- [MediaPipe](https://github.com/google-ai-edge/mediapipe) Face Landmarker · Image Segmenter — Apache-2.0 (사진의 얼굴 자리 찾기와 배경 지우기, CDN에서 불러옴)
 - [driver.js](https://github.com/kamranahmedse/driver.js) — MIT (화면 안내, `vendor/driver.js`)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) — MIT (QR, `vendor/qrcode.js`)
 - [Pretendard](https://github.com/orioncactus/pretendard) — SIL OFL 1.1 (글꼴, CDN에서 불러옴)
