@@ -170,6 +170,18 @@ body.instage{overflow:hidden}
 .campip .meter i{display:block;height:100%;width:0;background:#58c79a}
 .topbar button.on{background:var(--ok)}
 .topbar button.recing{background:var(--warn)}
+/* 넓은 화면의 일반 연습: 왼쪽에 상황·인물, 오른쪽에 대사 */
+@media(min-width:900px){
+  #s3.on:not(.realmode){flex-direction:row}
+  #s3.on:not(.realmode) .stagebox{flex:1.2;min-height:0}
+  #s3.on:not(.realmode) .hud{flex:1;max-height:none;padding:66px 22px 18px;display:flex;flex-direction:column}
+  #s3.on:not(.realmode) .hud-in{margin:auto 0;width:100%}
+  #s3.on:not(.realmode) .who-tag{max-width:40%}
+}
+/* 실전: 왼쪽에 상대, 오른쪽에 나(카메라) — 마주 보고 대화하는 느낌 */
+#s3.realmode .stagebox{min-height:54vh}
+#s3.realmode .hud{max-height:44vh}
+#s3.realmode #st-scene .actor{left:27%}
 .myvideo{margin-top:12px}
 .myvideo video{display:block;width:100%;max-width:560px;border-radius:12px;background:#000}
 .who-tag{position:absolute;top:12px;left:12px;z-index:3;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;font-size:.95rem;display:flex;gap:8px;align-items:center}

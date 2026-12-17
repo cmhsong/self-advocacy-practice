@@ -554,8 +554,9 @@ function paintStage(){
   $('campip').hidden=!cam; if(cam) pipApply();
 }
 /* 카메라 창: 끌어서 옮기기 · 크기 바꾸기 · 고정 */
-const PIP0={x:.75,y:.5,w:.23,lock:false,cut:false};
+const PIP0={v:2,x:.58,y:.17,w:.34,lock:false,cut:false};   /* 실전: 나는 오른쪽, 상대는 왼쪽 */
 function pipFix(){
+  if(state.pip&&state.pip.v!==2) state.pip=null;
   const p=state.pip=Object.assign({},PIP0,state.pip||{}), box=$('campip').parentElement, bw=box.clientWidth||1280, bh=box.clientHeight||720;
   p.w=cl(+p.w||PIP0.w,.12,.7); let hf=p.w*bw*.75/bh; if(hf>.96){ p.w=.96*bh/(bw*.75); hf=.96; }
   p.x=cl(+p.x||0,0,1-p.w); p.y=cl(+p.y||0,0,1-hf); return {p,hf};
@@ -698,7 +699,7 @@ function drawRec(now){
   const bg=BG_USER[cur.bg]?srcImg('bg:'+cur.bg,BG_USER[cur.bg]):BG_REAL[cur.bg]?srcImg('bg:'+cur.bg,`bg/${cur.bg}.jpg`):svgImg('bg:'+cur.bg,()=>bgSVG(cur.bg,'width="1600" height="900"'));
   const pip=cam&&cam.hasVideo?pipFix().p:null;
   c.fillStyle='#cfd8e2'; c.fillRect(0,0,W,H); if(ready(bg)) c.drawImage(bg,0,0,W,H);
-  const talking=$('st-scene').classList.contains('talking'), live=$('st-scene').querySelector('.actor.real canvas'), framed=live&&live.parentElement.classList.contains('framed'), ax=!pip?640:pip.x+pip.w/2>.5?500:780;
+  const talking=$('st-scene').classList.contains('talking'), live=$('st-scene').querySelector('.actor.real canvas'), framed=live&&live.parentElement.classList.contains('framed'), ax=S&&S.real?(pip&&pip.x+pip.w/2<=.5?930:350):!pip?640:pip.x+pip.w/2>.5?500:780;
   if(live&&live.width>1&&!framed){ const ah=690, aw=ah*.75; c.drawImage(live,ax-aw/2,H-ah,aw,ah); }
   else if(live&&live.width>1){ const ph=600, pw=450, x=ax-pw/2, y=H-ph-40; c.save(); rr(c,x-8,y-8,pw+16,ph+16,20); c.fillStyle='#fff'; c.fill(); rr(c,x,y,pw,ph,14); c.clip(); coverDraw(c,live,live.width,live.height,x,y,pw,ph); c.restore(); }
   else { const open=talking&&Math.floor(now/130)%2===0, ex=S&&S.expr||w.expr;
