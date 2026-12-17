@@ -215,7 +215,7 @@ function initLib(){
     load(sc);
     if(b.dataset.a==='play') startPractice(); else if(b.dataset.a==='real') startPractice(true); else show(b.dataset.a==='edit'?2:5);
   });
-  [['o-mode','mode'],['o-speed','speed'],['o-text','text'],['o-auto','auto'],['o-cam','cam']].forEach(([id,k])=>{ $(id).value=state[k]; $(id).onchange=()=>{ state[k]=$(id).value; save(); }; });
+  [['o-mode','mode'],['o-speed','speed'],['o-text','text'],['o-auto','auto']].forEach(([id,k])=>{ $(id).value=state[k]; $(id).onchange=()=>{ state[k]=$(id).value; save(); }; });
   $('b-new').onclick=()=>{ load(norm({title:'새 상황',desc:'',who:{role:'상대',seed:newSeed(),expr:'neutral'},turns:[{them:'',good:''}]})); show(2); $('e-title').focus(); $('e-title').select(); };
   $('b-export').onclick=()=>{ if(!mine.length){ alert('내 저장소에 담은 상황이 없습니다.'); return; } download(`자기옹호_상황저장소_${today().date}.json`,new Blob([storeJSON()],{type:'application/json'})); };
   $('b-import').onclick=()=>{ $('impfile').value=''; $('impfile').click(); };
@@ -440,12 +440,12 @@ const FB={passive:'😶 이렇게 하면 상대가 내 마음을 알 수 없어�
 const RATE={good:'😀 잘했어요',soso:'🙂 보통이에요',again:'💪 다시 연습할래요'};
 /* real=true: 실전 모의 상황 — 카메라·마이크를 켜고 참여한다 */
 async function startPractice(real){
-  real=real===true; const camMode=real?'rec':state.cam;   /* 실전 연습은 카메라·마이크를 켜고 영상으로 남긴다 */
+  real=real===true; const camMode=real?'rec':'off'; if(!real&&cam) camOff();   /* 실전 연습은 카메라·마이크를 켜고 영상으로 남긴다 */
   const turns=cur.turns.filter(t=>t.good.trim());
   if(!turns.length){ alert('「내가 할 말」을 한 개 이상 넣어 주세요.'); show(2); return; }
   stopVoiceRec(); imgCache={};
   if(vURL&&!vrec){ URL.revokeObjectURL(vURL); vURL=''; vBlob=null; vName=''; vSaved=''; }   /* 앞 연습의 영상은 새 연습을 시작하면 비운다 */
-  S={turns,i:-1,phase:'intro',show:state.text==='show',log:turns.map(()=>({tries:0,rate:''})),opts:[],wrong:[],fb:'',line:'',expr:null,rec:null};
+  S={turns,i:-1,phase:'intro',show:state.text==='show',real,log:turns.map(()=>({tries:0,rate:''})),opts:[],wrong:[],fb:'',line:'',expr:null,rec:null};
   show(3); setScene(cur.who.expr); paintStage();
   if(camMode!=='off'&&!cam){ await camOn(); if(cam&&camMode==='rec') recStart(); paintStage(); if(cam&&real) toast('🎥 실전 연습: 카메라·마이크를 켜고 녹화합니다. 상대를 보고 소리 내어 말해 보세요.'); }
   else if(cam&&camMode==='rec'&&!vrec) recStart();
@@ -519,7 +519,7 @@ function paintStage(){
   } else if(P==='say'){
     body=`${S.fb==='good'?`<div class="fb good" id="st-fb" style="margin:0 0 8px">${FB.good}</div>`:''}
       <div class="model"><div class="k">🙋 이렇게 말해요 · 소리 내어 따라 말해 보세요</div><div class="line" id="st-line">${esc(t.good)}</div>${t.tip?`<div class="tip">💡 ${esc(t.tip)}</div>`:''}
-      <div class="row" style="margin-top:10px"><button class="btn small" data-s="rmodel">🔊 들어 보기</button><button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn small" data-s="rmodel">🔊 들어 보기</button>${S.real?'<button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button>':''}</div>
       <div class="rate" id="st-rate">스스로 점검 ${Object.keys(RATE).map(k=>`<button data-s="rate" data-v="${k}" aria-pressed="${S.log[S.i].rate===k}">${RATE[k]}</button>`).join('')}</div></div>`;
     ctrl=`<button class="btn ghost" data-s="prev"${S.i>0?'':' disabled'}>◀ 이전</button>`+again+`<button class="btn" data-s="next">${last?(cur.end.trim()?'마무리 듣기 ▶':'연습 마치기 ✔'):'다음 대화 ▶'}</button>`;
   } else if(P==='after'){
@@ -527,6 +527,7 @@ function paintStage(){
     ctrl=`<button class="btn ghost" data-s="readafter">🔊 읽어 주기</button><button class="btn ghost" data-s="restart">🔁 다시 연습</button><button class="btn accent" data-s="review">돌아보기 ▶</button>`;
   }
   $('st-body').innerHTML=body; $('st-ctrl').innerHTML=ctrl;
+  $('b-cam').hidden=$('b-vrec').hidden=!S.real; $('s3').classList.toggle('realmode',!!S.real);
   $('b-cam').classList.toggle('on',!!cam); $('b-cam').textContent=cam?'📷 카메라·마이크 끄기':'📷 카메라·마이크';
   $('b-vrec').classList.toggle('recing',!!vrec); $('b-vrec').textContent=vrec?'⏹ 녹화 끝내기':'⏺ 녹화';
   $('campip').hidden=!cam; if(cam) pipApply();
@@ -580,7 +581,7 @@ function initStage(){
     else if(a==='prev'){ if(S.i>0) goTurn(S.i-1); }
     else if(a==='next') nextStep();
     else if(a==='readafter'){ hush(); readSents($('st-after')); }
-    else if(a==='restart') startPractice();
+    else if(a==='restart') startPractice(!!(S&&S.real));
     else if(a==='review') review();
   });
   $('b-full').onclick=()=>{ const d=document; if(d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{}); };
@@ -866,7 +867,7 @@ async function fromHash(){
 }
 /* 화면 안내 (driver.js): 지금 보고 있는 단계의 단추를 하나씩 짚어 준다 */
 const TOURS={
-  1:[['.optbar','연습 방법 정하기','학생에게 맞는 연습 방법, 말 빠르기, 읽어 주기를 고릅니다. 「실전 모드」를 켜면 카메라·마이크로 참여하고 영상으로 녹화할 수 있습니다.'],
+  1:[['.optbar','연습 방법 정하기','학생에게 맞는 연습 방법, 말 빠르기, 읽어 주기를 고릅니다. 카메라·마이크·녹화는 상황 카드의 「🎥 실전」에서 씁니다.'],
      ['#cats','분류 고르기','학교·가게·직장처럼 장소별로 상황을 볼 수 있습니다. 「내 저장소」에는 내가 만든 상황이 모입니다.'],
      ['.sc [data-a="real"]','실전 연습','카메라와 마이크를 켜고 모의 상황에 직접 참여하며, 영상으로 녹화해 끝나면 저장할 수 있습니다. 카메라 창의 「장면 속으로」를 누르면 내 배경이 지워져 상대와 같은 장소에 있는 것처럼 보입니다.'],
      ['.sc [data-a="play"]','연습하기','누르면 바로 연습이 시작됩니다. 상대의 말을 듣고, 알맞은 말을 고르고, 소리 내어 따라 말합니다.'],
