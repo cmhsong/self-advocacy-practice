@@ -31,8 +31,8 @@ function normWho(w){ w=w||{}; return {
 function norm(sc){ sc=sc||{}; return {
   id:/^[\w-]{1,40}$/.test(sc.id||'')?sc.id:uid('m'), title:str(sc.title,60)||'새 상황', cat:CATS[sc.cat]?sc.cat:'school', skill:SKILLS[sc.skill]?sc.skill:'refuse',
   bg:BGS[sc.bg]||/^b[a-z0-9]{1,30}$/.test(sc.bg||'')?sc.bg:'classroom', desc:str(sc.desc,400), after:str(sc.after,300), who:normWho(sc.who),
-  turns:(Array.isArray(sc.turns)?sc.turns:[]).slice(0,12).map(t=>({them:str(t&&t.them,200), expr:t&&EXPRS[t.expr]?t.expr:'', good:str(t&&t.good,200), passive:str(t&&t.passive,200), aggressive:str(t&&t.aggressive,200), tip:str(t&&t.tip,200)})),
-  end:str(sc.end,200), endExpr:EXPRS[sc.endExpr]?sc.endExpr:'' }; }
+  turns:(Array.isArray(sc.turns)?sc.turns:[]).slice(0,12).map(t=>({them:str(t&&t.them,200), expr:t&&EXPRS[t.expr]?t.expr:'', good:str(t&&t.good,200), passive:str(t&&t.passive,200), aggressive:str(t&&t.aggressive,200), tip:str(t&&t.tip,200), vid:t&&/^v[a-z0-9]{1,30}$/.test(t.vid||'')?t.vid:''})),
+  end:str(sc.end,200), endExpr:EXPRS[sc.endExpr]?sc.endExpr:'', endVid:/^v[a-z0-9]{1,30}$/.test(sc.endVid||'')?sc.endVid:'' }; }
 
 /* ---------- 저장 ---------- */
 const SKEY='sa-practice-state-v1', MKEY='sa-practice-store-v1', PKEY='sa-practice-photos-v1', RKEY='sa-practice-records-v1', BKEY='sa-practice-bgs-v1';
@@ -178,6 +178,39 @@ function speakParts(parts,onstart,onend){
   setTimeout(say,busy?280:80);
   speakGuard=setTimeout(done,6000+chars*650);   /* 음성이 없는 기기에서도 멈추지 않게 */
 }
+/* ---------- 직접 녹음한 대사: 상황을 실감 나게 연출할 때 음성 읽기 대신 튼다 (이 기기에만 저장) ---------- */
+let lineAudio=null, lineRec=null; const voCache={};
+async function voURL(vid){
+  if(!vid) return null; if(voCache[vid]) return voCache[vid];
+  try{ const b=await idbDo('readonly',st=>st.get('voice:'+vid)); if(b) return voCache[vid]=URL.createObjectURL(b); }catch(e){}
+  return null;
+}
+async function sayLine(text,w,vid,onstart,onend){
+  const t0=speakToken, url=await voURL(vid); if(t0!==speakToken) return;
+  if(!url) return speakAs(text,w,onstart,onend);
+  hush(); const my=++speakToken, a=lineAudio=new Audio(url); let failed=false;
+  const fall=()=>{ if(failed||my!==speakToken) return; failed=true; lineAudio=null; speakAs(text,w,onstart,onend); };
+  a.onplaying=()=>{ if(my===speakToken) onstart&&onstart(); };
+  a.onended=()=>{ if(my===speakToken){ speakToken++; lineAudio=null; onend&&onend(); } };
+  a.onerror=fall; a.play().catch(fall);
+}
+/* 녹음 시작/끝. done(vid)로 새 녹음의 번호를 돌려준다 */
+async function lineRecToggle(btn,done){
+  if(lineRec){ lineRec.stop(); return; }
+  if(!window.MediaRecorder||!navigator.mediaDevices){ alert('이 브라우저에서는 녹음을 쓸 수 없습니다. 크롬이나 엣지에서 열어 주세요.'); return; }
+  let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ alert('마이크를 쓸 수 없어요. 주소창 왼쪽의 자물쇠를 눌러 마이크를 「허용」으로 바꿔 주세요.'); return; }
+  hush(); const chunks=[], r=new MediaRecorder(stream), t0=Date.now(); lineRec=r;
+  r.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  r.onstop=async()=>{ clearTimeout(lim); stream.getTracks().forEach(t=>t.stop()); lineRec=null;
+    const blob=new Blob(chunks,{type:r.mimeType||'audio/webm'});
+    if(Date.now()-t0<400||!blob.size){ toast('녹음이 너무 짧습니다. 다시 해 주세요.'); done(''); return; }
+    const vid=uid('v'); try{ await idbDo('readwrite',st=>st.put(blob,'voice:'+vid)); voCache[vid]=URL.createObjectURL(blob); toast('🎙 녹음을 넣었습니다. 연습할 때 이 목소리가 나옵니다.'); done(vid); }
+    catch(e){ alert('녹음을 저장하지 못했습니다. 기기의 저장 공간을 확인해 주세요.'); done(''); } };
+  const lim=setTimeout(()=>{ if(lineRec===r) r.stop(); },60000);          /* 한 대사는 1분까지 */
+  r.start(); btn.textContent='⏹ 녹음 끝내기'; btn.classList.add('recing');
+}
+function voDrop(vid){ if(!vid) return; if(voCache[vid]){ URL.revokeObjectURL(voCache[vid]); delete voCache[vid]; } idbDo('readwrite',st=>st.delete('voice:'+vid)).catch(()=>{}); }
 const speedNow=()=>parseFloat(state.speed)||1;
 /* 인물의 목소리로 말하기 */
 function speakAs(text,w,onstart,onend){
@@ -191,7 +224,7 @@ function readList(items,onend){
   speakParts(items.map(it=>({t:speechText(it.text), voice:V.voice, pitch:V.shift, rate:speedNow(), on:()=>{ clear(); it.el&&it.el.classList.add('reading'); }})),null,()=>{ clear(); onend&&onend(); });
 }
 const narrate=(text,el,onend)=>readList([{text,el}],onend);
-function hush(){ speakToken++; clearTimeout(speakGuard); synth&&synth.cancel(); document.querySelectorAll('.reading,.talking,.speaking').forEach(e=>e.classList.remove('reading','talking','speaking')); }
+function hush(){ if(lineAudio){ try{ lineAudio.pause(); }catch(e){} lineAudio=null; } speakToken++; clearTimeout(speakGuard); synth&&synth.cancel(); document.querySelectorAll('.reading,.talking,.speaking').forEach(e=>e.classList.remove('reading','talking','speaking')); }
 /* 글을 문장별로 나눠 감싼다 (문장마다 표시하며 읽기) */
 const sentences=t=>(String(t).match(/[^.!?]+[.!?]*\s*/g)||[String(t)]).map(s=>s.trim()).filter(Boolean);
 const sentHTML=t=>sentences(t).map(s=>`<span class="sn">${esc(s)}</span>`).join(' ');
@@ -280,7 +313,7 @@ function syncEditor(){
 }
 function fillEditor(){
   const w=cur.who;
-  $('e-title').value=cur.title; $('e-desc').value=cur.desc; $('e-after').value=cur.after; $('e-end').value=cur.end;
+  $('e-title').value=cur.title; $('e-desc').value=cur.desc; $('e-after').value=cur.after; $('e-end').value=cur.end; window.endVoSync&&endVoSync();
   $('e-cat').value=cur.cat; $('e-skill').value=cur.skill; $('e-endexpr').innerHTML=exprOpts(cur.endExpr,'표정: 기본');
   $('w-role').value=w.role; $('w-age').value=w.age; $('w-gender').value=w.gender; $('w-outfit').value=w.outfit;
   $('w-glasses').value=w.glasses===true?'1':w.glasses===false?'0':''; $('w-vg').value=w.vg; $('w-tone').value=w.tone;
@@ -323,7 +356,8 @@ function shootSnap(){
 function renderTurns(){
   $('turns').innerHTML=cur.turns.map((t,i)=>`<div class="turn" data-i="${i}">
     <div class="turn-h"><b>대화 ${i+1}</b><span class="row"><button class="btn say" data-a="up" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn say" data-a="down" ${i<cur.turns.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn say" data-a="del" aria-label="이 대화 지우기">🗑</button></span></div>
-    <div class="lab"><span>🗨️ 상대가 하는 말</span><span class="row"><select data-f="expr" aria-label="이 말을 할 때 표정">${exprOpts(t.expr,'표정: 기본')}</select><button class="btn say" data-a="hear">🔊 듣기</button></span></div>
+    <div class="lab"><span>🗨️ 상대가 하는 말</span><span class="row"><select data-f="expr" aria-label="이 말을 할 때 표정">${exprOpts(t.expr,'표정: 기본')}</select><button class="btn say" data-a="hear">🔊 듣기</button><button class="btn say" data-a="vrec" title="이 대사를 내 목소리로 녹음해 넣습니다">🎙 ${t.vid?'다시 녹음':'녹음'}</button>${t.vid?'<button class="btn say" data-a="vdel" title="녹음을 지우고 음성 읽기로 되돌립니다">✕ 녹음 지우기</button>':''}</span></div>
+    ${t.vid?'<p class="hint vo">🎙 녹음한 목소리가 나옵니다.</p>':''}
     <textarea data-f="them" rows="2" maxlength="200" placeholder="상대의 말 (비워 두면 내가 먼저 말합니다)">${esc(t.them)}</textarea>
     <div class="lab"><span>🙋 내가 할 말 (자기옹호)</span><button class="btn say" data-a="read">🔊 읽기</button></div>
     <textarea data-f="good" class="good" rows="2" maxlength="200" placeholder="내 생각과 마음을 또렷하게 전하는 말">${esc(t.good)}</textarea>
@@ -361,7 +395,7 @@ const b64u=bytes=>{ let s=''; bytes.forEach(b=>s+=String.fromCharCode(b)); retur
 const unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const pipe=async(bytes,T)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
 async function pack(sc){
-  const o=clone(sc); delete o.id; o.who.photo=''; if(!BGS[o.bg]) o.bg='classroom';
+  const o=clone(sc); delete o.id; o.who.photo=''; o.turns.forEach(t=>t.vid=''); o.endVid=''; if(!BGS[o.bg]) o.bg='classroom';
   const bytes=new TextEncoder().encode(JSON.stringify(o));
   try{ if(window.CompressionStream) return 'z'+b64u(await pipe(bytes,CompressionStream)); }catch(e){}
   return 'j'+b64u(bytes);
@@ -412,13 +446,19 @@ function initEditor(){
   on('sh-go','click',()=>{ if(shootTimer) return; let n=3; $('sh-count').textContent=n;
     shootTimer=setInterval(()=>{ n--; if(n>0) $('sh-count').textContent=n; else { clearInterval(shootTimer); shootTimer=0; $('sh-count').textContent='📸'; shootSnap(); } },1000); });
   on('shoot','close',shootClose);
-  const pvTalk=text=>{ hush(); const pv=$('pv'); speakAs(text,w(),()=>pv.classList.add('talking'),()=>pv.classList.remove('talking')); };
+  const pvTalk=(text,vid)=>{ hush(); const pv=$('pv'); sayLine(text,w(),vid,()=>pv.classList.add('talking'),()=>pv.classList.remove('talking')); };
   on('w-hear','click',()=>{ const t=cur.turns.find(t=>t.them.trim()); pvTalk(t?t.them:`안녕하세요. 저는 ${w().role}입니다.`); });
-  on('e-endhear','click',()=>{ if(cur.end.trim()){ mountScene($('pv'),cur,cur.endExpr||w().expr); pvTalk(cur.end); } });
+  on('e-endhear','click',()=>{ if(cur.end.trim()){ mountScene($('pv'),cur,cur.endExpr||w().expr); pvTalk(cur.end,cur.endVid); } });
+  const endVo=()=>{ $('e-endrec').textContent=cur.endVid?'🎙 다시 녹음':'🎙 녹음'; $('e-endrec').classList.remove('recing'); $('e-enddel').hidden=!cur.endVid; };
+  on('e-endrec','click',()=>{ if(!lineRec&&!cur.end.trim()){ alert('먼저 마지막 말을 글로 써 주세요.'); return; } lineRecToggle($('e-endrec'),vid=>{ if(vid){ voDrop(cur.endVid); cur.endVid=vid; save(); } endVo(); }); });
+  on('e-enddel','click',()=>{ voDrop(cur.endVid); cur.endVid=''; save(); endVo(); });
+  window.endVoSync=endVo;
   on('turns','input',e=>{ const f=e.target.dataset.f, box=e.target.closest('.turn'); if(!f||!box) return; cur.turns[+box.dataset.i][f]=e.target.value; save(); });
   on('turns','click',e=>{
     const b=e.target.closest('[data-a]'); if(!b) return; const i=+b.closest('.turn').dataset.i, t=cur.turns[i], a=b.dataset.a;
-    if(a==='hear'){ if(t.them.trim()){ mountScene($('pv'),cur,t.expr||w().expr); pvTalk(t.them); } return; }
+    if(a==='hear'){ if(t.them.trim()){ mountScene($('pv'),cur,t.expr||w().expr); pvTalk(t.them,t.vid); } return; }
+    if(a==='vrec'){ if(!lineRec&&!t.them.trim()){ alert('먼저 「상대가 하는 말」을 글로 써 주세요. (화면과 자막에 나옵니다)'); return; } lineRecToggle(b,vid=>{ if(vid){ voDrop(t.vid); t.vid=vid; save(); } renderTurns(); }); return; }
+    if(a==='vdel'){ voDrop(t.vid); t.vid=''; save(); renderTurns(); return; }
     if(a==='read'){ hush(); narrate(t.good,b.closest('.turn').querySelector('.good')); return; }
     if(a==='del'){ if(t.good.trim()&&!confirm(`대화 ${i+1}을(를) 지울까요?`)) return; cur.turns.splice(i,1); }
     if(a==='up') cur.turns.splice(i-1,0,cur.turns.splice(i,1)[0]);
@@ -460,13 +500,13 @@ async function startPractice(real){
 function setScene(expr){ expr=expr||cur.who.expr; if(S.expr===expr) return; S.expr=expr; mountScene($('st-scene'),cur,expr); }
 function talk(on){ $('st-scene').classList.toggle('talking',on); $('st-who').classList.toggle('speaking',on); }
 function readIntro(){ const d=$('st-desc'); if(d) readSents(d); }
-function themSay(text,expr,then){ setScene(expr); S.line=text; paintStage(); speakAs(text,cur.who,()=>talk(true),()=>{ talk(false); then&&then(); }); }
+function themSay(text,expr,then,vid){ setScene(expr); S.line=text; S.vid=vid||''; paintStage(); sayLine(text,cur.who,S.vid,()=>talk(true),()=>{ talk(false); then&&then(); }); }
 function goTurn(i){
   ansStop(); stopVoiceRec(); hush(); S.i=i; S.wrong=[]; S.fb=''; const t=S.turns[i];
   const o=[['good',t.good],['passive',t.passive],['aggressive',t.aggressive]].filter(x=>x[1].trim());
   for(let k=o.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [o[k],o[j]]=[o[j],o[k]]; }
   S.opts=o;
-  if(t.them.trim()){ S.phase='them'; themSay(t.them,t.expr,afterThem); } else { S.line=''; setScene(t.expr); afterThem(); }
+  if(t.them.trim()){ S.phase='them'; themSay(t.them,t.expr,afterThem,t.vid); } else { S.line=''; setScene(t.expr); afterThem(); }
 }
 function afterThem(){
   talk(false);
@@ -503,7 +543,7 @@ function pick(k){
   if(state.auto==='on') narrate(FB[k],$('st-fb'));
 }
 function nextStep(){ stopVoiceRec(); if(S.i<S.turns.length-1) goTurn(S.i+1); else finish(); }
-function finish(){ ansStop(); hush(); if(cur.end.trim()){ S.phase='end'; themSay(cur.end,cur.endExpr,toAfter); } else toAfter(); }
+function finish(){ ansStop(); hush(); if(cur.end.trim()){ S.phase='end'; themSay(cur.end,cur.endExpr,toAfter,cur.endVid); } else toAfter(); }
 function toAfter(){
   talk(false); S.phase='after'; S.line='';
   if(!S.rec){ S.rec=addRecord(); syncDir(false); }
@@ -594,7 +634,7 @@ function initStage(){
     if(a==='readintro'){ hush(); readIntro(); }
     else if(a==='begin') goTurn(0);
     else if(a==='toggle'){ S.show=!S.show; paintStage(); }
-    else if(a==='again'){ hush(); speakAs(S.line,cur.who,()=>talk(true),()=>talk(false)); }
+    else if(a==='again'){ hush(); sayLine(S.line,cur.who,S.vid,()=>talk(true),()=>talk(false)); }
     else if(a==='skip'){ hush(); S.phase==='end'?toAfter():afterThem(); }
     else if(a==='pick') pick(b.dataset.k);
     else if(a==='ropt'){ hush(); const o=S.opts.find(o=>o[0]===b.dataset.k); narrate(o[1],b.closest('.opt')); }
