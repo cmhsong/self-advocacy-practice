@@ -17,6 +17,11 @@ function landmarker(){
 function segmenter(){
   return segPromise||(segPromise=vision().then(({V,files})=>V.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:SEG_MODEL,delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:false,outputConfidenceMasks:true})).catch(e=>{ segPromise=null; throw e; }));
 }
+/* 카메라 영상에서 사람만 오려 내기(실전 연습에서 장면 속으로 들어가기) */
+let vsegPromise=null;
+function videoSegmenter(){
+  return vsegPromise||(vsegPromise=vision().then(({V,files})=>V.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:SEG_MODEL,delegate:'CPU'},runningMode:'VIDEO',outputCategoryMask:false,outputConfidenceMasks:true})).catch(e=>{ vsegPromise=null; throw e; }));
+}
 
 /* ---------- 얼굴 뼈대(rig): 움직임에 쓰는 점만 추린다 ---------- */
 const RIG_PTS={b0o:70,b0m:105,b0i:107,b1i:336,b1m:334,b1o:300,ml:61,mr:291,il:78,ir:308,mt:0,mb:17,chin:152,nose:1,top:10,fl:234,fr:454,ckl:50,ckr:280,nwl:129,nwr:358,mid:168};

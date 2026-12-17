@@ -203,7 +203,7 @@ function renderLib(){
       <div class="sc-b"><h3>${esc(sc.title)}</h3>
         <p class="tags">${my?'<span class="my">⭐ 내 저장소</span>':''}<span>${CATS[sc.cat].e} ${CATS[sc.cat].n}</span><span>${SKILLS[sc.skill].e} ${SKILLS[sc.skill].n}</span><span>대화 ${sc.turns.length}개</span></p>
         <p class="d">${esc(sc.desc)}</p>
-        <div class="row"><button class="btn small" data-a="play">▶ 연습하기</button><button class="btn ghost small" data-a="edit">✏️ 설정</button><button class="btn ghost small" data-a="sheet">📄 학습지</button>${my?'<button class="btn ghost small" data-a="del" aria-label="저장소에서 지우기">🗑</button>':''}</div>
+        <div class="row"><button class="btn small" data-a="play">▶ 연습하기</button><button class="btn accent small" data-a="real" title="카메라와 마이크를 켜고 장면에 참여해 연습합니다">🎥 실전</button><button class="btn ghost small" data-a="edit">✏️ 설정</button><button class="btn ghost small" data-a="sheet">📄 학습지</button>${my?'<button class="btn ghost small" data-a="del" aria-label="저장소에서 지우기">🗑</button>':''}</div>
       </div></article>`; }).join('')
     : `<p class="hint">${state.cat==='mine'?'아직 내 저장소에 담은 상황이 없습니다. 「＋ 새 상황 만들기」나 상황의 「설정」에서 만들어 저장해 보세요.':'이 분류에는 상황이 없습니다.'}</p>`;
 }
@@ -213,7 +213,7 @@ function initLib(){
     const b=e.target.closest('[data-a]'); if(!b) return; const sc=findSc(b.closest('.sc').dataset.id); if(!sc) return;
     if(b.dataset.a==='del'){ if(confirm(`「${sc.title}」을(를) 내 저장소에서 지울까요?`)){ mine=mine.filter(s=>s!==sc); saveMine(); renderLib(); syncDir(false); } return; }
     load(sc);
-    if(b.dataset.a==='play') startPractice(); else show(b.dataset.a==='edit'?2:5);
+    if(b.dataset.a==='play') startPractice(); else if(b.dataset.a==='real') startPractice(true); else show(b.dataset.a==='edit'?2:5);
   });
   [['o-mode','mode'],['o-speed','speed'],['o-text','text'],['o-auto','auto'],['o-cam','cam']].forEach(([id,k])=>{ $(id).value=state[k]; $(id).onchange=()=>{ state[k]=$(id).value; save(); }; });
   $('b-new').onclick=()=>{ load(norm({title:'새 상황',desc:'',who:{role:'상대',seed:newSeed(),expr:'neutral'},turns:[{them:'',good:''}]})); show(2); $('e-title').focus(); $('e-title').select(); };
@@ -420,6 +420,7 @@ function initEditor(){
     save(); renderTurns();
   });
   on('t-add','click',()=>{ if(cur.turns.length>=12){ alert('대화는 12개까지 넣을 수 있습니다.'); return; } cur.turns.push(norm({turns:[{}]}).turns[0]); save(); renderTurns(); const ta=$('turns').querySelectorAll('textarea[data-f="them"]'); ta[ta.length-1].focus(); });
+  on('e-real','click',()=>startPractice(true));
   on('g-make','click',generate);
   on('e-save','click',saveToStore);
   on('e-share','click',async()=>{
@@ -437,15 +438,17 @@ function initEditor(){
 let S=null;
 const FB={passive:'😶 이렇게 하면 상대가 내 마음을 알 수 없어요. 다시 골라 볼까요?', aggressive:'😠 이렇게 말하면 상대도 화가 나고 싸움이 될 수 있어요. 다시 골라 볼까요?', good:'👍 좋아요! 내 마음을 또렷하게 말했어요.'};
 const RATE={good:'😀 잘했어요',soso:'🙂 보통이에요',again:'💪 다시 연습할래요'};
-async function startPractice(){
+/* real=true: 실전 모의 상황 — 카메라·마이크를 켜고 참여한다 */
+async function startPractice(real){
+  real=real===true; const camMode=real?'rec':state.cam;   /* 실전 연습은 카메라·마이크를 켜고 영상으로 남긴다 */
   const turns=cur.turns.filter(t=>t.good.trim());
   if(!turns.length){ alert('「내가 할 말」을 한 개 이상 넣어 주세요.'); show(2); return; }
   stopVoiceRec(); imgCache={};
-  if(vURL&&!vrec){ URL.revokeObjectURL(vURL); vURL=''; vBlob=null; vName=''; }   /* 앞 연습의 영상은 새 연습을 시작하면 비운다 */
+  if(vURL&&!vrec){ URL.revokeObjectURL(vURL); vURL=''; vBlob=null; vName=''; vSaved=''; }   /* 앞 연습의 영상은 새 연습을 시작하면 비운다 */
   S={turns,i:-1,phase:'intro',show:state.text==='show',log:turns.map(()=>({tries:0,rate:''})),opts:[],wrong:[],fb:'',line:'',expr:null,rec:null};
   show(3); setScene(cur.who.expr); paintStage();
-  if(state.cam!=='off'&&!cam){ await camOn(); if(cam&&state.cam==='rec') recStart(); paintStage(); }
-  else if(cam&&state.cam==='rec'&&!vrec) recStart();
+  if(camMode!=='off'&&!cam){ await camOn(); if(cam&&camMode==='rec') recStart(); paintStage(); if(cam&&real) toast('🎥 실전 연습: 카메라·마이크를 켜고 녹화합니다. 상대를 보고 소리 내어 말해 보세요.'); }
+  else if(cam&&camMode==='rec'&&!vrec) recStart();
   if(S&&S.phase==='intro'&&state.auto==='on') readIntro();
 }
 function setScene(expr){ expr=expr||cur.who.expr; if(S.expr===expr) return; S.expr=expr; mountScene($('st-scene'),cur,expr); }
@@ -486,7 +489,7 @@ function toAfter(){
   if(vrec) setTimeout(recStop,900);     /* 마지막 장면이 조금 더 담기게 */
   paintStage(); autoRead();
 }
-const videoHTML=()=>vURL?`<div class="myvideo"><b>🎬 녹화한 영상</b><video controls playsinline src="${vURL}"></video><div class="row" style="margin-top:8px"><button class="btn small" data-v="save">⬇ 영상 저장하기</button><span class="hint" style="margin:0">저장하지 않으면 창을 닫을 때 사라집니다.</span></div></div>`:'';
+const videoHTML=()=>vURL?`<div class="myvideo"><b>🎬 녹화한 영상</b><video controls playsinline src="${vURL}"></video><div class="row" style="margin-top:8px"><button class="btn accent" data-v="save">⬇ 영상 저장하기</button>${window.showDirectoryPicker?'<button class="btn" data-v="dir">📁 컴퓨터 폴더에 저장</button>':''}<span class="hint" style="margin:0">${vSaved==='folder'?'✔ 컴퓨터 폴더(영상)에 저장했습니다.':vSaved==='down'?'✔ 내려받기 폴더에 저장했습니다.':'저장하지 않으면 창을 닫을 때 사라집니다.'}</span></div></div>`:'';
 
 function paintStage(){
   if(!S) return; const n=S.turns.length, t=S.turns[S.i]||{}, w=cur.who, P=S.phase, sk=SKILLS[cur.skill], last=S.i>=n-1;
@@ -529,7 +532,7 @@ function paintStage(){
   $('campip').hidden=!cam; if(cam) pipApply();
 }
 /* 카메라 창: 끌어서 옮기기 · 크기 바꾸기 · 고정 */
-const PIP0={x:.75,y:.5,w:.23,lock:false};
+const PIP0={x:.75,y:.5,w:.23,lock:false,cut:false};
 function pipFix(){
   const p=state.pip=Object.assign({},PIP0,state.pip||{}), box=$('campip').parentElement, bw=box.clientWidth||1280, bh=box.clientHeight||720;
   p.w=cl(+p.w||PIP0.w,.12,.7); let hf=p.w*bw*.75/bh; if(hf>.96){ p.w=.96*bh/(bw*.75); hf=.96; }
@@ -538,6 +541,7 @@ function pipFix(){
 function pipApply(){
   const {p}=pipFix(), el=$('campip'), b=$('pip-lock');
   el.style.left=(p.x*100)+'%'; el.style.top=(p.y*100)+'%'; el.style.width=(p.w*100)+'%';
+  el.classList.toggle('cut',!!(p.cut&&cam&&cam.cutReady)); $('pip-cut').setAttribute('aria-pressed',!!p.cut); $('pip-cut').textContent=p.cut?'✂️ 장면 속 (끄기)':'✂️ 장면 속으로';
   el.classList.toggle('locked',!!p.lock); b.setAttribute('aria-pressed',!!p.lock); b.textContent=p.lock?'📌 고정됨':'📌 고정';
 }
 function initPip(){
@@ -551,13 +555,14 @@ function initPip(){
   const end=()=>{ if(drag){ drag=null; save(); } }; el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   $('pip-lock').onclick=()=>{ state.pip.lock=!state.pip.lock; save(); pipApply(); toast(state.pip.lock?'📌 카메라 창을 고정했습니다.':'카메라 창을 다시 옮기거나 크기를 바꿀 수 있습니다.'); };
   const size=d=>{ const p=state.pip, c=p.x+p.w/2; p.w=cl(p.w+d,.12,.7); p.x=c-p.w/2; save(); pipApply(); };
+  $('pip-cut').onclick=()=>{ const p=state.pip; p.cut=!p.cut; if(p.cut&&p.w<.32){ const c=p.x+p.w/2; p.w=.36; p.x=c-p.w/2; p.y=1; } save(); pipApply(); if(p.cut) toast('✂️ 내 배경을 지우고 장면 속으로 들어갑니다. (처음에는 조금 걸려요)'); };
   $('pip-big').onclick=()=>size(.05); $('pip-small').onclick=()=>size(-.05);
   window.addEventListener('resize',()=>{ if(cam) pipApply(); }); pipFix();
 }
 function initStage(){
   initPip();
   $('s3').addEventListener('click',e=>{
-    const v=e.target.closest('[data-v="save"]'); if(v){ saveVideo(); return; }
+    const v=e.target.closest('[data-v="save"],[data-v="dir"]'); if(v){ v.dataset.v==='dir'?saveVideoDir():saveVideo(); return; }
     const b=e.target.closest('[data-s]'); if(!b||!S) return; const a=b.dataset.s, t=S.turns[S.i];
     if(a==='readintro'){ hush(); readIntro(); }
     else if(a==='begin') goTurn(0);
@@ -603,6 +608,7 @@ function stopVoiceRec(){ if(voiceRec){ try{ voiceRec.stop(); }catch(e){} } }
 /* ============================================================
    실전 모드: 카메라·마이크로 참여하고 영상으로 녹화하기
    ============================================================ */
+let vSaved='';
 let cam=null, vrec=null, vURL='', vBlob=null, vName='', vcv=null, camRaf=0, imgCache={};
 async function camOn(){
   if(cam) return true;
@@ -635,10 +641,27 @@ function camLoop(){
       $('st-meter').style.width=cl(cam.level*420,0,100)+'%'; $('st-meter').style.background=cam.level<.03?'#f2c21b':'#58c79a';
       const mine=S&&(S.phase==='choose'||S.phase==='free'||S.phase==='say');
       $('st-vol').textContent = !mine||cam.level<.012 ? '' : cam.level<.03 ? '🔈 조금 더 크게' : '👍 잘 들려요'; }
+    if(cam.hasVideo&&state.pip&&state.pip.cut) cutStep(now);
     if(vrec&&vrec!=='wait'&&vcv) drawRec(now);
     camRaf=requestAnimationFrame(step);
   };
   camRaf=requestAnimationFrame(step);
+}
+/* 장면 속으로: 카메라 영상에서 사람만 남기고 배경을 지운다 (기기 안에서 처리) */
+function cutStep(now){
+  if(!cam.seg){ if(!cam.segLoad){ cam.segLoad=true; const c0=cam;
+      videoSegmenter().then(s=>{ c0.seg=s; }).catch(()=>{ state.pip.cut=false; save(); pipApply(); toast('배경 지우기 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'); }); } return; }
+  if(now-(cam.cutAt||0)<66) return; cam.cutAt=now;
+  const v=$('st-cam'); if(!v.videoWidth) return;
+  try{
+    const W=320, H=240; if(!cam.wc){ cam.wc=document.createElement('canvas'); cam.wc.width=W; cam.wc.height=H; cam.wx=cam.wc.getContext('2d',{willReadFrequently:true}); }
+    const c=cam.wx; c.setTransform(-1,0,0,1,W,0); coverDrawC(c,v,v.videoWidth,v.videoHeight,0,0,W,H); c.setTransform(1,0,0,1,0,0);
+    const r=cam.seg.segmentForVideo(cam.wc,performance.now()), m=r.confidenceMasks&&r.confidenceMasks[0]; if(!m){ r.close&&r.close(); return; }
+    const f=m.getAsFloat32Array(), mw=m.width, mh=m.height, id=c.getImageData(0,0,W,H), d=id.data, same=mw===W&&mh===H;
+    for(let y=0,i=0;y<H;y++) for(let x=0;x<W;x++,i++){ let a=(1-f[same?i:Math.floor(y*mh/H)*mw+Math.floor(x*mw/W)]-.35)/.4; a=a<0?0:a>1?1:a; d[i*4+3]=Math.round(a*a*(3-2*a)*255); }
+    r.close&&r.close(); $('st-camcut').getContext('2d').putImageData(id,0,0);
+    if(!cam.cutReady){ cam.cutReady=true; pipApply(); }
+  }catch(e){}
 }
 const srcImg=(key,src)=>{ if(!imgCache[key]){ const im=new Image(); im.src=src; imgCache[key]=im; } return imgCache[key]; };
 const svgImg=(key,make)=>{ if(!imgCache[key]){ const im=new Image(); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(make()); imgCache[key]=im; } return imgCache[key]; };
@@ -659,9 +682,11 @@ function drawRec(now){
     const fb=svgImg(`av:${ex}:0`,()=>avatarSVG(w,{expr:ex,still:true,attrs:'width="800" height="960"'})), use=ready(im)?im:fb;
     if(ready(use)){ const ah=630, aw=ah*400/480; c.drawImage(use,ax-aw/2,H-ah,aw,ah); } }
   if(pip){ const v=$('st-cam'), pw=Math.round(pip.w*W), ph=Math.round(pw*.75), x=Math.round(pip.x*W), y=Math.max(6,Math.min(H-ph-6,Math.round(pip.y*H)));
+    if(pip.cut&&cam.cutReady){ c.drawImage($('st-camcut'),x,y,pw,ph); } else {
     c.save(); rr(c,x-6,y-6,pw+12,ph+12,20); c.fillStyle='#fff'; c.fill(); rr(c,x,y,pw,ph,14); c.clip();
     if(v.videoWidth){ c.translate(x+pw,y); c.scale(-1,1); coverDrawC(c,v,v.videoWidth,v.videoHeight,0,0,pw,ph); } else { c.fillStyle='#111'; c.fillRect(x,y,pw,ph); }
-    c.restore(); c.fillStyle='#23785a'; rr(c,x+10,y+10,54,30,15); c.fill(); c.fillStyle='#fff'; c.font=`800 20px ${FONT}`; c.textAlign='center'; c.fillText('나',x+37,y+32); }
+    c.restore(); }
+    c.fillStyle='#23785a'; rr(c,x+10,y+10,54,30,15); c.fill(); c.fillStyle='#fff'; c.font=`800 20px ${FONT}`; c.textAlign='center'; c.fillText('나',x+37,y+32); }
   c.textAlign='left'; c.font=`800 22px ${FONT}`; const head=`${cur.title} · ${w.role}`, hw=c.measureText(head).width;
   c.fillStyle='rgba(0,0,0,.6)'; rr(c,20,18,hw+64,42,21); c.fill(); c.fillStyle='#e5484d'; c.beginPath(); c.arc(42,39,8,0,7); c.fill(); c.fillStyle='#fff'; c.fillText(head,60,47);
   const line=S&&S.line&&(S.phase==='them'||S.phase==='end'||talking)?S.line:'';
@@ -682,15 +707,25 @@ async function recStart(){
   r.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   r.onstop=async()=>{
     const type=(r.mimeType||'video/webm').split(';')[0]; if(vURL) URL.revokeObjectURL(vURL);
-    vBlob=new Blob(chunks,{type}); vURL=URL.createObjectURL(vBlob);
+    vBlob=new Blob(chunks,{type}); vURL=URL.createObjectURL(vBlob); vSaved='';
     vName=`자기옹호_${safeName(state.name||'학생')}_${safeName(cur.title)}_${today().stamp}.${type.includes('mp4')?'mp4':'webm'}`;
     if(S&&$('s3').classList.contains('on')) paintStage(); else if($('s4').classList.contains('on')) $('r-video').innerHTML=videoHTML();
-    if(await dirReady(false)){ try{ await writeFile(vName,vBlob,'영상'); if(S&&S.rec){ S.rec.video=vName; updateRecord(); } toast('🎬 영상을 컴퓨터 폴더에 저장했습니다.'); }catch(e){} }
+    if(await dirReady(false)){ try{ await writeFile(vName,vBlob,'영상'); if(S&&S.rec){ S.rec.video=vName; updateRecord(); } vSaved='folder'; videoShow(); toast('🎬 영상을 컴퓨터 폴더에 저장했습니다.'); }catch(e){} }
+    else toast('🎬 녹화를 마쳤습니다. 「영상 저장하기」를 눌러 저장하세요.');
   };
   r.start(1000); vrec=r; toast('⏺ 녹화를 시작했습니다.'); if(S&&$('s3').classList.contains('on')) paintStage();
 }
 function recStop(){ if(vrec){ const r=vrec; vrec=null; if(r!=='wait') try{ r.stop(); }catch(e){} } }
-function saveVideo(){ if(vBlob) download(vName,vBlob); }
+function videoShow(){ if(S&&$('s3').classList.contains('on')) paintStage(); else if($('s4').classList.contains('on')){ $('r-video').innerHTML=videoHTML(); renderRecs(); } }
+function saveVideo(){ if(!vBlob) return; download(vName,vBlob); if(vSaved!=='folder') vSaved='down'; if(S&&S.rec){ S.rec.video=vName; updateRecord(); } videoShow(); }
+/* 영상을 컴퓨터 폴더에 저장 (폴더를 아직 안 정했으면 먼저 고른다) */
+async function saveVideoDir(){
+  if(!vBlob) return;
+  if(!dir){ $('d-pick').click(); return toast('먼저 저장할 폴더를 골라 주세요. 고른 뒤 다시 「컴퓨터 폴더에 저장」을 누르세요.'); }
+  if(!await dirReady(true)) return toast('폴더 사용을 허용해 주세요.');
+  try{ await writeFile(vName,vBlob,'영상'); vSaved='folder'; if(S&&S.rec){ S.rec.video=vName; updateRecord(); } await syncDir(false); videoShow(); toast('🎬 영상과 기록을 컴퓨터 폴더에 저장했습니다.'); }
+  catch(e){ toast('저장하지 못했습니다. 폴더를 다시 골라 주세요.'); }
+}
 
 /* ============================================================
    기록 저장소: 연습 기록을 이 기기와 컴퓨터 폴더에 남긴다
@@ -811,7 +846,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-go]'); if(!b) return; const n=+b.dataset.go;
   if(n===3) startPractice(); else if(n===4) review(); else show(n);
 });
-$('s4').addEventListener('click',e=>{ if(e.target.closest('[data-v="save"]')) saveVideo(); });
+$('s4').addEventListener('click',e=>{ const v=e.target.closest('[data-v="save"],[data-v="dir"]'); if(v) v.dataset.v==='dir'?saveVideoDir():saveVideo(); });
 $('r-name').value=state.name||''; $('r-name').oninput=()=>{ state.name=$('r-name').value; save(); updateRecord(); renderRecs(); };
 ['r-good','r-fix'].forEach(id=>$(id).addEventListener('input',updateRecord));
 $('wsopt').addEventListener('change',renderSheet);
@@ -833,6 +868,7 @@ async function fromHash(){
 const TOURS={
   1:[['.optbar','연습 방법 정하기','학생에게 맞는 연습 방법, 말 빠르기, 읽어 주기를 고릅니다. 「실전 모드」를 켜면 카메라·마이크로 참여하고 영상으로 녹화할 수 있습니다.'],
      ['#cats','분류 고르기','학교·가게·직장처럼 장소별로 상황을 볼 수 있습니다. 「내 저장소」에는 내가 만든 상황이 모입니다.'],
+     ['.sc [data-a="real"]','실전 연습','카메라와 마이크를 켜고 모의 상황에 직접 참여하며, 영상으로 녹화해 끝나면 저장할 수 있습니다. 카메라 창의 「장면 속으로」를 누르면 내 배경이 지워져 상대와 같은 장소에 있는 것처럼 보입니다.'],
      ['.sc [data-a="play"]','연습하기','누르면 바로 연습이 시작됩니다. 상대의 말을 듣고, 알맞은 말을 고르고, 소리 내어 따라 말합니다.'],
      ['.sc [data-a="edit"]','설정','인물의 표정·얼굴 각도·목소리, 배경, 대사를 고칩니다.'],
      ['.sc [data-a="sheet"]','학습지','이 상황으로 학습지를 만들어 인쇄합니다.'],
