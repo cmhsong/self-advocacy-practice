@@ -3,158 +3,248 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>면접 연습 학습지 · 면접관 만들기</title>
-<meta name="description" content="여러 유형의 면접관을 만들고, 입력한 질문을 음성으로 들으며 연습하는 웹 학습지">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🗣️%3C/text%3E%3C/svg%3E">
+<title>자기옹호 연습 · 상황별 말하기</title>
+<meta name="description" content="상황과 인물, 대사를 정하고 상대의 말을 듣고 내 생각을 또렷하게 말해 보는 자기옹호 연습 웹 학습지">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="vendor/driver.css">
 <style>
 :root{
-  --ink:#1c2733; --sub:#5b6875; --line:#d9dfe6; --paper:#f6f3ec; --card:#fff;
-  --main:#1f3a5f; --main-d:#162a45; --accent:#e8963a; --ok:#2e7d5b; --warn:#c0453a;
+  --ink:#1c2733; --sub:#55626f; --line:#d5dce4; --paper:#f4f1ea; --card:#fff;
+  --main:#1f5f8b; --main-d:#17486a; --accent:#ee9a3a; --ok:#23785a; --okbg:#e1f2ea; --warn:#b93f34; --warnbg:#fbe5e2;
   --r:16px;
 }
 *{box-sizing:border-box}
 html{font-size:18px}
-body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55;
-  font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.6;
+  font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
 button,select,textarea,input{font:inherit;color:inherit}
 button{cursor:pointer}
-h1,h2,h3,p{margin:0}
-.wrap{max-width:1080px;margin:0 auto;padding:20px 20px 60px}
+h1,h2,h3,p,ul,ol{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+[hidden]{display:none!important}
 
 header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 header.top h1{font-size:1.5rem;letter-spacing:-.02em}
 header.top p{color:var(--sub);font-size:.9rem}
-.steps{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
-.steps button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:700;color:var(--sub)}
+.steps{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.steps button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-weight:700;color:var(--sub);font-size:.88rem}
 .steps button[aria-current="step"]{background:var(--main);border-color:var(--main);color:#fff}
+.steps .help{border:2px solid #f0d3a6;background:#fff5e6;color:#7a4a00;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.88rem;text-decoration:none}
+.driver-popover{font-family:inherit!important;max-width:340px!important}
+.driver-popover-title{font-size:1.05rem!important}
+.driver-popover-description{font-size:.95rem!important;line-height:1.6!important}
+.driver-popover-footer button{font-size:.9rem!important;padding:6px 12px!important}
 
 section.step{display:none}
 section.step.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
 .lead{font-size:1.25rem;font-weight:800;margin-bottom:4px}
-.hint{color:var(--sub);font-size:.92rem;margin-bottom:16px}
+.hint{color:var(--sub);font-size:.9rem;margin-bottom:14px}
+h3.sec{font-size:1.02rem;margin:0 0 10px;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 
-.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;background:var(--main);color:#fff;min-height:48px}
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:800;background:var(--main);color:#fff;min-height:46px}
 .btn:hover{background:var(--main-d)}
 .btn.ghost{background:#fff;color:var(--main);border:2px solid var(--main)}
-.btn.ghost:hover{background:#eef3f9}
+.btn.ghost:hover{background:#eaf2f8}
 .btn.accent{background:var(--accent);color:#2b1a05}
-.btn.small{padding:8px 12px;min-height:40px;font-size:.88rem;border-radius:10px}
+.btn.small{padding:6px 12px;min-height:38px;font-size:.86rem;border-radius:10px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.say{min-height:38px;padding:4px 10px;font-size:.86rem;border-radius:10px;background:#eaf2f8;color:var(--main);border:0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.foot{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
-
-/* 1단계: 면접관 */
-.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
-.iv{border:2px solid var(--line);border-radius:var(--r);padding:16px;background:#fff;position:relative}
-.iv .pic{width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;margin-bottom:10px;background:#dde3ea}
-.iv .pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 16%}
-.iv .pic.talking{outline:5px solid var(--accent)}
-.iv h3{text-align:center;font-size:1.1rem}
-.iv .nm{text-align:center;color:var(--sub);font-size:.9rem;margin-bottom:10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chips button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:.86rem;font-weight:700}
 .chips button[aria-pressed="true"]{background:var(--main);border-color:var(--main);color:#fff}
-.tip{background:#f3f6fa;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-bottom:10px}
-.tip b{color:var(--main)}
-.iv .x{position:absolute;top:8px;right:8px;border:0;background:#eef0f3;border-radius:50%;width:34px;height:34px;font-weight:800;color:var(--sub)}
-.myphotos{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:.82rem;color:var(--sub)}
-.myphotos .ph{position:relative;width:52px;height:52px}
-.myphotos .ph button.use{width:52px;height:52px;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
-.myphotos .ph button.use[aria-pressed="true"]{border-color:var(--accent);border-width:3px}
-.myphotos .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
-.myphotos .ph button.rm{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#444;color:#fff;font-size:.7rem;line-height:1;padding:0}
-.agesel{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:.88rem;margin-top:10px}
-.agesel{white-space:nowrap}
-.agesel select{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;min-width:0;flex:1;font-size:.86rem}
-.upmsg{font-size:.85rem;margin-top:8px;color:var(--main);font-weight:700;min-height:1.2em}
-.addiv{border:2px dashed #b9c3ce;border-radius:var(--r);background:transparent;min-height:200px;font-weight:800;color:var(--sub);font-size:1.05rem}
-.addiv:hover{background:#fff}
+textarea,input[type=text],select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;width:100%}
+textarea{resize:vertical;line-height:1.6}
+label.f{display:block;font-weight:700;font-size:.88rem;margin:10px 0 4px}
+.reading{background:#fff3c4!important;box-shadow:0 0 0 4px #fff3c4;border-radius:6px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2733;color:#fff;padding:10px 20px;border-radius:999px;font-weight:700;z-index:99;font-size:.92rem}
 
-/* 2단계: 질문 */
-.qgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
-@media(max-width:800px){.qgrid{grid-template-columns:1fr}}
-textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;resize:vertical;background:#fff;line-height:1.7}
-#qtext{min-height:300px}
-.sets{display:grid;gap:8px}
-.sets button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
-.sets button small{display:block;font-weight:400;color:var(--sub)}
-.sets button:hover{border-color:var(--main)}
-.opts{display:grid;gap:10px;margin-top:16px}
-.opts label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:.95rem}
-.opts select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;min-width:150px}
-.note{background:#fff5e6;border:1px solid #f0d3a6;border-radius:12px;padding:10px 14px;font-size:.88rem;margin-top:14px}
+/* 그림 */
+.scene{position:relative;overflow:hidden;background:#cfd8e2;border-radius:14px;aspect-ratio:16/9}
+.scene .bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene .actor{position:absolute;left:50%;bottom:0;height:94%;aspect-ratio:400/480;transform:translateX(-50%)}
+.scene .actor .av{display:block;width:100%;height:100%}
+.scene .actor.photo{height:86%;bottom:3%;aspect-ratio:3/4;left:50%;margin-left:0;border:6px solid #fff;border-radius:16px;overflow:hidden;background:#1b222c;box-shadow:0 8px 30px #0006;transform-origin:50% 60%}
+.scene .actor.photo canvas{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 14%}
+.pic{display:block;width:100%;height:100%}
+.av .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.8s infinite}
+.av .m-open{display:none;transform-box:fill-box;transform-origin:center}
+.talking .av .m-open{display:block;animation:talk .24s infinite alternate ease-in-out}
+.talking .av .m-closed{display:none}
+.talking .av .head{animation:nod 1.7s infinite ease-in-out;transform-box:view-box}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
+@keyframes talk{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+@keyframes nod{0%,100%{translate:0 0}50%{translate:0 2px}}
 
-/* 3단계: 면접 (화면 가득) */
-#s3.on{position:fixed;inset:0;z-index:20;background:#0c1118;display:block}
+/* 1단계: 상황 고르기 */
+.optbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;background:#f3f6fa;border-radius:12px;padding:12px;margin-bottom:14px}
+.optbar label{font-weight:700;font-size:.85rem;display:grid;gap:4px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
+.sc{border:2px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.sc .thumb{aspect-ratio:16/9;background:#dde3ea}
+.sc-b{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sc h3{font-size:1.02rem;line-height:1.35}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tags span{background:#eef3f8;color:var(--main);border-radius:999px;padding:1px 9px;font-size:.74rem;font-weight:700}
+.tags span.my{background:#fff0dc;color:#8a5300}
+.sc .d{color:var(--sub);font-size:.82rem;flex:1}
+.sc .row{gap:6px}
+.sc .row .btn{padding:6px 9px;font-size:.8rem;min-height:36px}
+.inbox{background:#fff5e6;border:2px solid #f0d3a6;border-radius:14px;padding:12px 16px;margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700}
+
+/* 2단계: 설정 */
+.edit{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.edit{grid-template-columns:1fr}}
+.edit .left{position:sticky;top:10px;display:grid;gap:14px}
+@media(max-width:900px){.edit .left{position:static}}
+.edit .right{display:grid;gap:14px}
+.box{border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}
+@media(max-width:560px){.g2,.g3{grid-template-columns:1fr}}
+.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.bgs button{border:3px solid transparent;border-radius:10px;padding:0;overflow:hidden;background:#fff;font-size:.7rem;font-weight:700}
+.bgs button svg{display:block;width:100%;aspect-ratio:16/9;height:auto}
+.bgs button[aria-pressed="true"]{border-color:var(--accent)}
+.slider{display:grid;grid-template-columns:118px 1fr 46px;gap:8px;align-items:center;font-size:.85rem;font-weight:700;margin-top:6px}
+.slider input{width:100%;padding:0;border:0}
+.turn{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fbfcfd}
+.turn-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.turn textarea.good{border-color:#8fcfb4;background:#f4fbf8}
+.lab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:.86rem;margin:8px 0 4px;flex-wrap:wrap}
+.lab select{width:auto;padding:4px 8px;font-size:.82rem}
+details.box summary{font-weight:800;cursor:pointer}
+.share{margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.share .qr svg{width:150px;height:150px;display:block}
+.upmsg{font-size:.84rem;color:var(--main);font-weight:700;min-height:1.2em;margin-top:6px}
+
+/* 3단계: 연습 */
+#s3.on{position:fixed;inset:0;z-index:20;background:#0c1118;display:flex;flex-direction:column}
 body.instage{overflow:hidden}
-.seats{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
-@media(orientation:portrait){.seats{grid-auto-flow:row;grid-auto-rows:1fr}}
-.seat{position:relative;overflow:hidden;background:#1b222c;cursor:pointer}
-.seat:focus-visible{outline:4px solid #fff;outline-offset:-4px}
-.seat:hover .tag{background:var(--main)}
-.pickhint{font-size:.82rem;color:#c9d2dc;margin-top:8px}
-.seat img,.seat canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%;transition:filter .3s,transform .6s}
-.seats.speaking .seat:not(.talking) canvas{filter:brightness(.45) saturate(.7)}
-.seat.talking canvas{transform:scale(1.03)}
-.seat.talking::after{content:"";position:absolute;inset:0;border:6px solid var(--accent);pointer-events:none}
-.seat .tag{position:absolute;top:14px;left:14px;z-index:2;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;font-size:.95rem;display:flex;gap:8px;align-items:center}
+.stagebox{flex:1;min-height:32vh;position:relative}
+#st-scene{position:absolute;inset:0;border-radius:0;aspect-ratio:auto}
+.campip{position:absolute;right:14px;bottom:12px;height:min(58%,220px);aspect-ratio:4/3;border:4px solid #fff;border-radius:14px;overflow:hidden;background:#000;z-index:2;box-shadow:0 6px 24px #0008}
+.campip video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.campip .me{position:absolute;top:6px;left:6px;background:var(--ok);color:#fff;border-radius:999px;padding:0 10px;font-weight:800;font-size:.8rem}
+.campip .vol{position:absolute;top:6px;right:6px;background:#000a;color:#fff;border-radius:999px;padding:0 8px;font-weight:700;font-size:.74rem}
+.campip .vol:empty{display:none}
+.campip .meter{position:absolute;left:8px;right:8px;bottom:8px;height:8px;background:#0008;border-radius:9px;overflow:hidden}
+.campip .meter i{display:block;height:100%;width:0;background:#58c79a}
+.topbar button.on{background:var(--ok)}
+.topbar button.recing{background:var(--warn)}
+.myvideo{margin-top:12px}
+.myvideo video{display:block;width:100%;max-width:560px;border-radius:12px;background:#000}
+.who-tag{position:absolute;top:12px;left:12px;z-index:3;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;font-size:.95rem;display:flex;gap:8px;align-items:center}
 .wave{display:none;gap:3px;align-items:flex-end;height:16px}
 .wave i{width:4px;height:4px;background:var(--accent);border-radius:2px;animation:wave .45s infinite alternate}
 .wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}
-.talking .wave{display:inline-flex}
+.speaking .wave{display:inline-flex}
 @keyframes wave{from{height:4px}to{height:16px}}
 .topbar{position:absolute;top:12px;right:12px;display:flex;gap:8px;z-index:3}
-.topbar button{border:0;border-radius:999px;padding:8px 16px;font-weight:800;font-size:.85rem;background:rgba(0,0,0,.62);color:#fff}
-.hud{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:70px 20px 16px;background:linear-gradient(transparent,rgba(5,8,12,.9) 42%);color:#fff}
-.hud-in{max-width:1100px;margin:0 auto}
-.bubble .no{font-size:.9rem;font-weight:800;color:#ffc37a}
-.bubble .q{font-size:clamp(1.35rem,3.2vw,2.4rem);font-weight:800;line-height:1.35;margin-top:2px;text-shadow:0 2px 10px #000}
-.bubble .q.hidden{color:#d5dbe3;font-weight:700;font-size:1.15rem}
-.status{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
-.pill{border-radius:999px;padding:5px 14px;font-weight:800;font-size:.9rem;background:#eef0f3;color:var(--ink)}
-.pill.talk{background:#e3edf9;color:var(--main)}
-.pill.ans{background:#e1f2ea;color:var(--ok)}
-.pill.over{background:#fbe5e2;color:var(--warn)}
-.bar{flex:1;min-width:140px;height:12px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:#58c79a;transition:width 1s linear}
+.topbar{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 170px)}
+.topbar button{border:0;border-radius:999px;padding:7px 13px;font-weight:800;font-size:.8rem;background:rgba(0,0,0,.62);color:#fff}
+.hud{background:#111923;color:#fff;padding:14px 20px 16px;max-height:66vh;overflow:auto}
+.hud-in{max-width:1000px;margin:0 auto}
+.st-no{font-size:.86rem;font-weight:800;color:#ffc37a;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{border-radius:999px;padding:3px 12px;font-weight:800;font-size:.82rem;background:#e3edf9;color:var(--main)}
+.pill.me{background:var(--okbg);color:var(--ok)}
+.them{font-size:clamp(1.15rem,2.6vw,1.7rem);font-weight:800;line-height:1.4;margin-top:4px}
+.them small{display:block;font-size:.8rem;color:#b9c6d3;font-weight:700}
+.them.hid{font-size:1.05rem;color:#d5dbe3;font-weight:700}
+#st-body{margin-top:10px;color:var(--ink)}
+.intro h2{font-size:1.3rem;margin-bottom:6px}
+.intro .desc{font-size:1.12rem;line-height:1.8}
+.formula{margin-top:12px;background:#f3f6fa;border-radius:12px;padding:10px 14px}
+.formula b{color:var(--main)}
+.formula ol{padding-left:1.3em;margin-top:4px;font-size:.95rem}
+.ask{font-weight:800;color:#fff;margin-bottom:8px;font-size:1.02rem}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#fff;border:3px solid #fff;border-radius:14px;padding:6px 8px 6px 12px}
+.opt .n{width:34px;height:34px;border-radius:50%;background:var(--main);color:#fff;display:grid;place-items:center;font-weight:800}
+.opt button.pick{border:0;background:transparent;text-align:left;font-weight:700;font-size:1.08rem;padding:8px 0;line-height:1.45}
+.opt.no{opacity:.6;border-color:#e5b5af;background:#fdf3f1}
+.opt.no .n{background:var(--warn)}
+.fb{margin-top:8px;border-radius:12px;padding:10px 14px;font-weight:700}
+.fb.bad{background:var(--warnbg);color:var(--warn)}
+.fb.good{background:var(--okbg);color:var(--ok)}
+.model{background:#fff;border-radius:14px;padding:14px 16px;border-left:8px solid #58c79a}
+.model .k{font-size:.84rem;font-weight:800;color:var(--ok)}
+.model .line{font-size:clamp(1.2rem,2.8vw,1.75rem);font-weight:800;line-height:1.45}
+.model .tip{margin-top:6px;font-size:.92rem;color:var(--sub)}
+.rate{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;font-weight:700;font-size:.9rem}
+.rate button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700}
+.rate button[aria-pressed="true"]{border-color:var(--ok);background:var(--okbg)}
 .ctrl{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-.ctrl .btn{flex:1;min-width:120px;font-size:1.05rem}
-.ctrl .btn.ghost{background:rgba(255,255,255,.94)}
-.mine{display:grid;grid-template-columns:1fr auto;gap:16px;margin-bottom:12px;align-items:start;color:var(--ink)}
-.mine[hidden]{display:none}
-@media(max-width:700px){.mine{grid-template-columns:1fr}}
-.mine label{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
-.rate{display:grid;gap:6px}
-.rate button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;text-align:left}
-.rate button[aria-pressed="true"]{border-color:var(--ok);background:#e1f2ea}
-@media(prefers-reduced-motion:reduce){.wave i{animation:none;height:12px}.seat img{transition:none}}
+.ctrl .btn{flex:1;min-width:130px;font-size:1.02rem}
+.ctrl .btn.ghost{background:rgba(255,255,255,.95)}
+@media(prefers-reduced-motion:reduce){.wave i,.av .eye,.talking .av .head{animation:none}}
 
 /* 4단계: 돌아보기 */
 .sheet-head{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
 .sheet-head label{font-weight:700;font-size:.9rem}
-.sheet-head input{border:0;border-bottom:2px solid var(--ink);padding:4px 6px;width:150px;background:transparent}
-.who{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.who div{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:700}
-.who img{width:54px;height:54px;object-fit:cover;object-position:50% 14%;border-radius:10px}
+.sheet-head input{border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:4px 6px;width:150px;background:transparent}
 table{width:100%;border-collapse:collapse}
-th,td{border:1px solid #b9c3ce;padding:10px;vertical-align:top;text-align:left;font-size:.92rem}
+th,td{border:1px solid #b9c3ce;padding:9px;vertical-align:top;text-align:left;font-size:.92rem}
 th{background:#eef3f9}
 td.n{width:44px;text-align:center;font-weight:800}
-td.r{width:120px;white-space:nowrap}
-td textarea{border:0;padding:0;min-height:54px;border-radius:0}
 .reflect{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
 @media(max-width:700px){.reflect{grid-template-columns:1fr}}
-.reflect label{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
+
+/* 5단계: 학습지 */
+.wsopt{display:flex;flex-wrap:wrap;gap:6px 16px;background:#f3f6fa;border-radius:12px;padding:12px;margin-bottom:14px;font-size:.9rem;font-weight:700;align-items:center}
+.wsopt label{display:flex;gap:6px;align-items:center}
+.wsopt input{width:20px;height:20px}
+.wsopt select{width:auto}
+.paperwrap{overflow-x:auto;background:#dfe3e8;border-radius:12px;padding:16px}
+.paper{background:#fff;width:210mm;max-width:none;margin:0 auto;padding:14mm 14mm 16mm;color:#111;font-size:12.5pt;line-height:1.6;box-shadow:0 4px 18px #0002}
+.paper.big{font-size:15pt}
+.ws-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:12px}
+.ws-head h2{font-size:1.45em;line-height:1.3}
+.ws-k{font-size:.8em;font-weight:800;color:#444}
+.ws-nm{white-space:nowrap;font-weight:700;font-size:.9em;text-align:right;line-height:2.2}
+.ws-nm i{display:inline-block;width:32mm;border-bottom:1.5px solid #111;margin:0 6px 0 4px}
+.ws-qr{text-align:center;font-size:.6em;font-weight:700;line-height:1.3}
+.ws-qr svg{width:24mm;height:24mm;display:block;margin:0 auto}
+.ws-sec{margin-top:14px;break-inside:avoid}
+.ws-sec>h3{font-size:1.05em;background:#111;color:#fff;display:inline-block;padding:1px 12px;border-radius:999px;margin-bottom:8px}
+.ws-sit{display:grid;grid-template-columns:46% 1fr;gap:12px;align-items:start}
+.ws-sit .scene{border:1.5px solid #111;border-radius:10px}
+.ws-line{border-bottom:1.5px solid #888;height:2.1em}
+.ws-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;padding:0}
+.ws-steps li{border:1.5px solid #111;border-radius:10px;padding:6px 8px;font-size:.86em;font-weight:700}
+.ws-steps li b{display:block;font-size:1.2em}
+.ws-turn{border:1.5px solid #999;border-radius:10px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
+.ws-them{font-weight:700;background:#eef1f4;border-radius:8px;padding:4px 10px;margin-bottom:6px}
+.ws-them b{margin-right:6px}
+.ws-opts{list-style:none;padding:0}
+.ws-opts li{display:flex;gap:8px;align-items:flex-start;padding:2px 0}
+.ws-opts li::before{content:"";flex:none;width:1em;height:1em;border:1.5px solid #111;border-radius:50%;margin-top:.3em}
+.ws-opts li.ans::before{background:#111;box-shadow:inset 0 0 0 3px #fff}
+.ws-trace{color:#b5b5b5;font-weight:800;font-size:1.25em;letter-spacing:.06em;border-bottom:1.5px dashed #999;padding:2px 0}
+.ws-bank{border:1.5px dashed #111;border-radius:10px;padding:6px 10px;font-weight:800;margin-bottom:8px}
+.ws-bank span{margin-right:1.2em}
+.ws-blank{display:inline-block;min-width:5em;border-bottom:1.5px solid #111;text-align:center;font-weight:800}
+.ws-bubble{border:1.5px solid #111;border-radius:14px;min-height:4.6em;margin-top:4px;padding:6px 10px;color:#777;font-size:.85em}
+.ws-check td,.ws-check th{font-size:.92em;padding:5px 8px}
+.ws-check td.c{text-align:center;width:16%;font-size:1.3em}
+.ws-key{break-before:page;margin-top:24px;border-top:3px double #111;padding-top:10px}
 
 @media print{
+  @page{size:A4;margin:12mm}
+  html{font-size:14px}
   body{background:#fff}
-  header.top,.foot,.noprint{display:none!important}
+  header.top,.foot,.noprint,.toast{display:none!important}
   .wrap{padding:0;max-width:none}
   .card{border:0;padding:0}
+  .paperwrap{background:none;padding:0;overflow:visible}
+  .paper{box-shadow:none;width:auto;padding:0}
   textarea{border:1px solid #999!important;resize:none}
   td textarea{border:0!important}
-  html{font-size:14px}
+  .scene,.ws-them,.ws-sec>h3,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
 </head>
@@ -162,643 +252,246 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>🎤 면접 연습 학습지</h1>
-      <p>면접관을 만들고, 질문을 넣고, 목소리로 듣고 대답해 보세요.</p>
+      <h1>🗣️ 자기옹호 연습</h1>
+      <p>상황을 고르고, 상대의 말을 듣고, 내 생각을 또렷하게 말해 보세요.</p>
     </div>
     <nav class="steps" aria-label="단계">
-      <button data-go="1">① 면접관</button>
-      <button data-go="2">② 질문</button>
-      <button data-go="3">③ 면접</button>
+      <button data-go="1">① 상황 고르기</button>
+      <button data-go="2">② 상황·인물·대사</button>
+      <button data-go="3">③ 연습</button>
       <button data-go="4">④ 돌아보기</button>
+      <button data-go="5">⑤ 학습지</button>
+      <button id="b-tour" class="help">❓ 화면 안내</button>
+      <a class="help" href="manual.html" target="_blank" rel="noopener">📖 사용 설명서</a>
     </nav>
   </header>
 
-  <!-- 1 -->
+  <!-- 1 상황 고르기(저장소) -->
   <section class="step card" id="s1">
-    <p class="lead">어떤 면접관을 만날까요?</p>
-    <p class="hint">유형과 남/여를 고르고 「새 얼굴」을 누르면 같은 유형의 다른 면접관으로 바뀝니다. 「사진 넣기」로 직접 사진을 올려 면접관을 만들 수도 있습니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
-    <div class="panel" id="panel"></div>
-    <input type="file" id="upfile" accept="image/*" hidden>
-    <p class="hint" id="voiceinfo" style="margin:14px 0 0"></p>
-    <p class="hint" style="margin:14px 0 0">📷 「사진 넣기」로 올린 사진은 인터넷으로 보내지 않고 <b>이 기기의 브라우저에만</b> 저장됩니다. 사진은 올린 면접관에게만 적용되며(면접관마다 3장까지), 면접관마다 따로 넣을 수 있습니다. 얼굴이 정면으로 크게 나온 사진일수록 눈과 입이 자연스럽게 움직입니다. 다른 사람의 사진은 꼭 허락을 받고 사용하세요.</p>
-    <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
+    <p class="lead">어떤 상황을 연습할까요?</p>
+    <p class="hint">상황을 고르고 「연습하기」를 누르세요. 「설정」에서 인물·배경·대사를 고치고 내 저장소에 담을 수 있습니다.</p>
+    <div class="inbox" id="inbox" hidden></div>
+    <div class="optbar">
+      <label>연습 방법 <select id="o-mode"><option value="choose">① 알맞은 말 고르기 → 따라 말하기</option><option value="follow">② 듣고 따라 말하기</option><option value="free">③ 스스로 말하기</option></select></label>
+      <label>말 빠르기 <select id="o-speed"><option value="0.75">느리게</option><option value="0.9">조금 느리게</option><option value="1">보통</option><option value="1.15">빠르게</option></select></label>
+      <label>글자 <select id="o-text"><option value="show">보여 주기</option><option value="hide">숨기기 (듣기만)</option></select></label>
+      <label>읽어 주기 <select id="o-auto"><option value="on">자동으로 읽어 주기</option><option value="off">🔊 누를 때만 읽기</option></select></label>
+      <label>실전 모드 (카메라·마이크) <select id="o-cam"><option value="off">끄기</option><option value="on">카메라·마이크로 참여하기</option><option value="rec">참여하고 영상으로 녹화하기</option></select></label>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="chips" id="cats" role="group" aria-label="분류"></div>
+      <div class="row">
+        <button class="btn small" id="b-new">＋ 새 상황 만들기</button>
+        <button class="btn ghost small" id="b-export">⬇ 내 저장소 내보내기</button>
+        <button class="btn ghost small" id="b-import">⬆ 가져오기</button>
+        <input type="file" id="impfile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="lib" id="lib"></div>
+    <p class="hint" style="margin:16px 0 0">📷 실전 모드에서는 내 모습이 화면에 함께 나오고, 목소리 크기를 막대로 볼 수 있습니다. 녹화하면 배경·상대 인물·내 모습·자막이 한 영상으로 만들어집니다. 영상과 소리는 인터넷으로 보내지 않고 <b>이 기기 안에서만</b> 만들어지며, 저장하지 않으면 창을 닫을 때 사라집니다. 녹화는 학생과 보호자의 동의를 받고 사용하세요.</p>
+    <p class="hint" id="voiceinfo" style="margin:16px 0 0"></p>
   </section>
 
-  <!-- 2 -->
+  <!-- 2 상황·인물·대사 설정 -->
   <section class="step card" id="s2">
-    <p class="lead">면접 질문을 넣어 보세요</p>
-    <p class="hint">한 줄에 질문 하나씩 씁니다. 오른쪽 묶음을 누르면 예시 질문이 들어갑니다.</p>
-    <div class="qgrid">
-      <div>
-        <textarea id="qtext" aria-label="면접 질문" placeholder="예) 자기소개를 해 주세요.&#10;예) 우리 회사에 지원한 이유는 무엇인가요?"></textarea>
-        <div class="row" style="justify-content:space-between;margin-top:8px">
-          <b id="qcount">질문 0개</b>
-          <button class="btn ghost small" id="qclear">모두 지우기</button>
+    <p class="lead">상황·인물·대사 설정</p>
+    <p class="hint">고친 내용은 바로 그림에 나타납니다. 「내 저장소에 저장」을 누르면 이 기기에 남고, 링크나 QR로 학생에게 나눌 수 있습니다.</p>
+    <div class="edit">
+      <div class="left">
+        <div class="scene" id="pv"></div>
+        <div class="box">
+          <h3 class="sec">🧑 인물 <span class="chips" id="w-mode" role="group" aria-label="인물 종류"><button data-v="draw">그림</button><button data-v="photo">사진</button></span></h3>
+          <label class="f" for="w-role">상대 이름(역할)</label>
+          <input type="text" id="w-role" maxlength="20" placeholder="예) 같은 반 친구, 편의점 직원">
+          <div id="w-draw">
+            <div class="g3">
+              <div><label class="f" for="w-age">나이대</label><select id="w-age"></select></div>
+              <div><label class="f" for="w-gender">성별</label><select id="w-gender"><option value="f">여자</option><option value="m">남자</option></select></div>
+              <div><label class="f" for="w-outfit">옷</label><select id="w-outfit"></select></div>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn small" id="w-roll">🎲 다른 모습</button>
+              <label class="row" style="font-weight:700;font-size:.86rem;gap:4px">안경 <select id="w-glasses" style="width:auto;padding:4px 8px"><option value="">자동</option><option value="1">씀</option><option value="0">안 씀</option></select></label>
+            </div>
+            <label class="f">표정</label>
+            <div class="chips" id="w-exprs" role="group" aria-label="표정"></div>
+          </div>
+          <div id="w-photo" hidden>
+            <label class="f">사진 분위기</label>
+            <div class="chips" id="w-ptypes" role="group" aria-label="사진 분위기"></div>
+            <div class="row" style="margin-top:10px">
+              <label class="row" style="font-weight:700;font-size:.86rem;gap:4px">성별 <select id="w-pgender" style="width:auto;padding:4px 8px"><option value="f">여자</option><option value="m">남자</option></select></label>
+              <button class="btn small" id="w-pface">🎲 새 얼굴</button>
+              <button class="btn accent small" id="w-up">📷 사진 넣기</button>
+              <button class="btn ghost small" id="w-stock" hidden>기본 사진으로</button>
+            </div>
+            <input type="file" id="upfile" accept="image/*" hidden>
+            <div class="upmsg" id="upmsg" role="status"></div>
+            <p class="hint" style="margin:6px 0 0;font-size:.8rem">사진은 표정을 바꿀 수 없어 분위기가 다른 사진을 고릅니다(실존 인물이 아닌 AI 생성 사진). 넣은 사진은 인터넷으로 보내지 않고 이 기기에만 저장됩니다. 다른 사람의 사진은 꼭 허락을 받고 쓰세요.</p>
+          </div>
+          <label class="f">얼굴 각도 <button class="btn say" id="w-front" style="margin-left:8px">정면으로</button></label>
+          <div class="slider"><span>왼쪽 ↔ 오른쪽</span><input type="range" id="w-yaw" min="-35" max="35" step="1"><output id="w-yaw-o"></output></div>
+          <div class="slider"><span>위 ↔ 아래</span><input type="range" id="w-pitch" min="-20" max="20" step="1"><output id="w-pitch-o"></output></div>
+          <div class="slider"><span>갸웃 기울기</span><input type="range" id="w-tilt" min="-15" max="15" step="1"><output id="w-tilt-o"></output></div>
+        </div>
+        <div class="box">
+          <h3 class="sec">🔊 목소리 <button class="btn say" id="w-hear">🔊 들어 보기</button></h3>
+          <div class="g3">
+            <div><label class="f" for="w-vg">남·여 목소리</label><select id="w-vg"><option value="">인물과 같게</option><option value="f">여자 목소리</option><option value="m">남자 목소리</option></select></div>
+            <div><label class="f" for="w-voice">나이</label><select id="w-voice"></select></div>
+            <div><label class="f" for="w-tone">말투</label><select id="w-tone"></select></div>
+          </div>
         </div>
       </div>
-      <div>
-        <div class="sets" id="sets"></div>
-        <div class="opts">
-          <label>질문 순서 <select id="o-order"><option value="seq">쓴 순서대로</option><option value="shuffle">섞어서</option></select></label>
-          <label>말 빠르기 <select id="o-speed"><option value="0.8">느리게</option><option value="1">보통</option><option value="1.2">빠르게</option></select></label>
-          <label>대답 시간 <select id="o-timer"><option value="0">제한 없음</option><option value="30">30초</option><option value="60">1분</option><option value="90">1분 30초</option><option value="120">2분</option></select></label>
-          <label>질문 글자 <select id="o-text"><option value="show">보여 주기</option><option value="hide">숨기기 (듣기만)</option></select></label>
-          <label>인사말 <select id="o-greet"><option value="on">시작·끝 인사 하기</option><option value="off">질문만 하기</option></select></label>
+
+      <div class="right">
+        <div class="box">
+          <h3 class="sec">📍 상황</h3>
+          <label class="f" for="e-title">제목</label>
+          <input type="text" id="e-title" maxlength="60">
+          <div class="g2">
+            <div><label class="f" for="e-cat">분류</label><select id="e-cat"></select></div>
+            <div><label class="f" for="e-skill">자기옹호 기술</label><select id="e-skill"></select></div>
+          </div>
+          <label class="f">배경</label>
+          <div class="bgs" id="e-bgs" role="group" aria-label="배경"></div>
+          <div class="lab"><label for="e-desc">상황 설명 (연습을 시작할 때 읽어 줍니다)</label><button class="btn say" data-read="e-desc">🔊 읽기</button></div>
+          <textarea id="e-desc" rows="3" maxlength="400" placeholder="예) 쉬는 시간이에요. 친구가 다가와서 돈을 빌려 달라고 해요."></textarea>
+          <div class="lab"><label for="e-after">연습이 끝난 뒤 알려 줄 말 (없어도 됩니다)</label><button class="btn say" data-read="e-after">🔊 읽기</button></div>
+          <textarea id="e-after" rows="2" maxlength="300"></textarea>
+        </div>
+
+        <details class="box" id="genbox">
+          <summary>✨ 대사 자동 만들기 (세 가지만 쓰면 대화 3개를 만들어 줍니다)</summary>
+          <p class="hint" style="margin:8px 0 0">위에서 고른 「자기옹호 기술」의 말하기 순서에 맞춰 만듭니다. 만든 뒤에 아래에서 자유롭게 고치세요.</p>
+          <div class="g2">
+            <div><label class="f" for="g-polite">말 높임</label><select id="g-polite"><option value="0">높임말 (어른에게)</option><option value="1">반말 (친구에게)</option></select></div>
+            <div><label class="f" for="g-helper">도와줄 사람</label><input type="text" id="g-helper" maxlength="20" value="선생님"></div>
+          </div>
+          <label class="f" for="g-them">상대가 하는 말</label>
+          <input type="text" id="g-them" maxlength="150" placeholder="예) 네 휴대폰 좀 빌려줘.">
+          <label class="f" for="g-reason">내 마음·이유 (한 문장)</label>
+          <input type="text" id="g-reason" maxlength="100" placeholder="예) 제 휴대폰은 빌려주고 싶지 않아요.">
+          <label class="f" for="g-want">내가 바라는 것 (한 문장)</label>
+          <input type="text" id="g-want" maxlength="100" placeholder="예) 그만 부탁해 주세요.">
+          <div class="row" style="margin-top:12px"><button class="btn small" id="g-make">✨ 대사 만들기</button></div>
+        </details>
+
+        <div class="box">
+          <h3 class="sec">💬 대사 <span class="hint" style="margin:0;font-weight:400">「내가 할 말」이 자기옹호 대사입니다. 소극적·공격적인 말은 「알맞은 말 고르기」에 쓰입니다.</span></h3>
+          <div id="turns"></div>
+          <button class="btn ghost small" id="t-add">＋ 대화 추가</button>
+          <div class="lab" style="margin-top:14px"><label for="e-end">🏁 마지막에 상대가 하는 말 (없어도 됩니다)</label>
+            <span class="row"><select id="e-endexpr" aria-label="마지막 표정"></select><button class="btn say" id="e-endhear">🔊</button></span></div>
+          <textarea id="e-end" rows="2" maxlength="200" placeholder="예) 알겠어. 미안해."></textarea>
+        </div>
+
+        <div class="box">
+          <div class="row">
+            <button class="btn" id="e-save">💾 내 저장소에 저장</button>
+            <button class="btn ghost" id="e-share">🔗 링크·QR로 나누기</button>
+          </div>
+          <div class="share" id="sharebox" hidden>
+            <div><label class="f" for="sharelink">학생에게 보낼 링크</label><input type="text" id="sharelink" readonly>
+              <div class="row" style="margin-top:8px"><button class="btn small" id="sharecopy">링크 복사</button><span class="hint" id="sharenote" style="margin:0"></span></div></div>
+            <div class="qr" id="shareqr"></div>
+          </div>
         </div>
       </div>
     </div>
-    <div class="note" id="voicenote" hidden></div>
     <div class="foot">
-      <button class="btn ghost" data-go="1">◀ 면접관 고치기</button>
-      <button class="btn accent" id="start">면접 시작하기 ▶</button>
+      <button class="btn ghost" data-go="1">◀ 상황 고르기</button>
+      <div class="row"><button class="btn ghost" data-go="5">📄 학습지 만들기</button><button class="btn accent" data-go="3">연습 시작하기 ▶</button></div>
     </div>
   </section>
 
-  <!-- 3 -->
+  <!-- 3 연습 -->
   <section class="step" id="s3">
-    <div class="seats" id="seats"></div>
+    <div class="stagebox">
+      <div class="scene" id="st-scene"></div>
+      <div class="campip" id="campip" hidden>
+        <video id="st-cam" muted playsinline></video>
+        <span class="me">나</span><span class="vol" id="st-vol"></span>
+        <div class="meter"><i id="st-meter"></i></div>
+      </div>
+    </div>
+    <span class="who-tag" id="st-who"></span>
     <div class="topbar">
+      <button id="b-cam">📷 카메라·마이크</button>
+      <button id="b-vrec">⏺ 녹화</button>
       <button id="b-full">⛶ 전체 화면</button>
       <button id="b-quit">✕ 그만하기</button>
     </div>
     <div class="hud"><div class="hud-in">
-      <div class="card mine" id="minebox" hidden>
-        <div>
-          <label for="memo">✏️ 내 대답 메모 (대답한 뒤 핵심 낱말을 적어요)</label>
-          <textarea id="memo" rows="3" placeholder="예) 성실함, 지각 안 함, 바리스타 실습 경험"></textarea>
-        </div>
-        <div>
-          <label>스스로 점검</label>
-          <div class="rate" id="rate">
-            <button data-v="good">😀 잘했어요</button>
-            <button data-v="soso">🙂 보통이에요</button>
-            <button data-v="again">💪 다시 연습할래요</button>
-          </div>
-        </div>
-      </div>
-      <div class="bubble" aria-live="polite">
-        <div class="no" id="st-no"></div>
-        <div class="q" id="st-q"></div>
-        <div class="status">
-          <span class="pill" id="st-pill"></span>
-          <div class="bar" id="st-bar" hidden><i></i></div>
-          <b id="st-sec"></b>
-          <button class="btn ghost small" id="st-toggle"></button>
-        </div>
-      </div>
-      <p class="pickhint" id="pickhint">👆 「다음 질문」은 면접관이 순서대로 묻고, 면접관 사진을 누르면 그 면접관이 다음 질문을 합니다.</p>
-      <div class="ctrl">
-        <button class="btn ghost" id="b-prev">◀ 이전</button>
-        <button class="btn ghost" id="b-replay">🔊 다시 듣기</button>
-        <button class="btn ghost" id="b-memo">✏️ 메모·점검</button>
-        <button class="btn" id="b-next">다음 질문 ▶</button>
-      </div>
+      <div class="st-no"><span id="st-no"></span><span class="pill" id="st-pill"></span></div>
+      <div class="them" id="st-them" aria-live="polite"></div>
+      <div id="st-body"></div>
+      <div class="ctrl" id="st-ctrl"></div>
     </div></div>
   </section>
 
-  <!-- 4 -->
+  <!-- 4 돌아보기 -->
   <section class="step card" id="s4">
-    <p class="lead">면접 돌아보기</p>
-    <p class="hint noprint">메모를 고치거나 더 쓸 수 있어요. 「인쇄하기」를 누르면 학습지로 뽑을 수 있습니다.</p>
+    <p class="lead">연습 돌아보기</p>
+    <p class="hint noprint">연습한 내용을 살펴보고 느낀 점을 써 보세요. 「인쇄하기」를 누르면 종이로 뽑을 수 있습니다.</p>
     <div class="sheet-head">
       <label>이름 <input id="r-name" autocomplete="off"></label>
       <label>날짜 <input id="r-date"></label>
     </div>
-    <div class="who" id="r-who"></div>
     <div id="r-body"></div>
+    <div id="r-video" class="noprint"></div>
     <div class="reflect">
-      <div><label for="r-good">👍 내가 잘한 점</label><textarea id="r-good" rows="4"></textarea></div>
-      <div><label for="r-fix">🔧 다음에 고칠 점</label><textarea id="r-fix" rows="4"></textarea></div>
+      <div><label class="f" for="r-good">👍 내가 잘한 점</label><textarea id="r-good" rows="4"></textarea></div>
+      <div><label class="f" for="r-fix">🔧 다음에 더 잘하고 싶은 점</label><textarea id="r-fix" rows="4"></textarea></div>
+    </div>
+    <div class="box noprint" style="margin-top:18px" id="recbox">
+      <h3 class="sec">📒 연습 기록 저장소
+        <span class="row"><button class="btn small" id="d-pick">📁 컴퓨터 저장 폴더 정하기</button><button class="btn ghost small" id="d-sync">💾 지금 폴더에 저장</button><button class="btn ghost small" id="d-csv">⬇ 기록 파일(CSV) 받기</button><button class="btn ghost small" id="d-clear">기록 지우기</button></span></h3>
+      <p class="hint" id="d-status"></p>
+      <div id="recs" style="overflow-x:auto"></div>
     </div>
     <div class="foot">
-      <button class="btn ghost" data-go="2">◀ 질문 바꾸기</button>
+      <button class="btn ghost" data-go="1">◀ 다른 상황 고르기</button>
       <div class="row">
-        <button class="btn ghost" id="again">같은 질문으로 다시 연습</button>
-        <button class="btn" id="print">🖨 인쇄하기</button>
+        <button class="btn ghost" data-go="3">🔁 다시 연습</button>
+        <button class="btn ghost" data-go="5">📄 학습지</button>
+        <button class="btn" data-print>🖨 인쇄하기</button>
       </div>
     </div>
   </section>
+
+  <!-- 5 학습지 -->
+  <section class="step card" id="s5">
+    <p class="lead noprint">학습지 만들기</p>
+    <p class="hint noprint">넣을 활동을 고르면 아래 학습지가 바로 바뀝니다. 내용은 ②에서 정한 상황과 대사로 만들어집니다.</p>
+    <div class="wsopt noprint" id="wsopt">
+      <label><input type="checkbox" data-k="sit" checked>상황 알기</label>
+      <label><input type="checkbox" data-k="steps" checked>말하기 순서</label>
+      <label><input type="checkbox" data-k="choose" checked>알맞은 말 고르기</label>
+      <label><input type="checkbox" data-k="trace" checked>따라 쓰기</label>
+      <label><input type="checkbox" data-k="blank">빈칸 채우기</label>
+      <label><input type="checkbox" data-k="write">내 말로 쓰기</label>
+      <label><input type="checkbox" data-k="check" checked>스스로 점검</label>
+      <label><input type="checkbox" data-k="key">정답(교사용)</label>
+      <label><input type="checkbox" data-k="qr" checked>연습 QR</label>
+      <label>글자 <select id="ws-size"><option value="">보통</option><option value="big">크게</option></select></label>
+    </div>
+    <div class="paperwrap"><div class="paper" id="ws"></div></div>
+    <div class="foot">
+      <button class="btn ghost" data-go="2">◀ 상황·대사 고치기</button>
+      <div class="row"><button class="btn ghost" data-go="3">연습하기 ▶</button><button class="btn" data-print>🖨 학습지 인쇄하기</button></div>
+    </div>
+  </section>
+
+  <p class="hint noprint" style="margin:18px 4px 0;font-size:.78rem">인물·배경 그림은 이 페이지가 직접 그립니다. 오픈 소스: MediaPipe(얼굴 인식, Apache-2.0) · driver.js(화면 안내, MIT) · qrcode-generator(QR, MIT) · Pretendard(글꼴, OFL). 목소리는 브라우저의 음성 읽기 기능을 씁니다(크롬·엣지 권장).</p>
 </div>
 
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/driver.js"></script>
 <script src="faces.js"></script>
-<script>
-'use strict';
-/* ---------- 면접관 유형 ---------- */
-const TYPES = {
-  boss:   {name:'위엄 있는 면접관', bg:'#C9D1DF', rate:0.86, pitch:0.9, mouth:'firm', brow:'firm', eyes:'narrow', boss:true,
-           desc:'무게 있고 권위 있는 말투로 천천히, 낮게 말합니다. 높은 자리의 임원입니다.',
-           tip:'기가 눌려도 목소리를 작게 하지 말고, 허리를 펴고 끝말까지 분명하게 대답해요.',
-           greet:'자리에 앉으십시오. 지금부터 면접을 진행하겠습니다. 묻는 말에 분명하게 답하십시오.',
-           bye:'잘 들었습니다. 이것으로 면접을 마칩니다. 나가 보셔도 좋습니다.'},
-  kind:   {name:'다정한 면접관', bg:'#FFE9C7', rate:0.95, pitch:1.04, mouth:'smile', brow:'soft', eyes:'dot', blush:true,
-           desc:'웃는 얼굴로 편하게 말해 줍니다.',
-           tip:'분위기가 편해도 바른 자세와 높임말을 끝까지 지켜요.',
-           greet:'안녕하세요, 반갑습니다. 긴장하지 말고 편하게 대답해 주세요.',
-           bye:'수고 많으셨습니다. 대답 잘해 주셨어요. 조심히 들어가세요.'},
-  strict: {name:'엄격한 면접관', bg:'#D9DEE6', rate:1.06, pitch:0.95, mouth:'frown', brow:'angry', eyes:'narrow',
-           desc:'표정이 딱딱하고 말투가 단호합니다.',
-           tip:'무서워 보여도 화난 것이 아니에요. 눈을 보고 또박또박 대답해요.',
-           greet:'면접을 시작하겠습니다. 질문에 짧고 정확하게 대답해 주세요.',
-           bye:'이상으로 면접을 마치겠습니다. 결과는 따로 알려 드리겠습니다.'},
-  blank:  {name:'무표정한 면접관', bg:'#E4E4DC', rate:1, pitch:1, mouth:'flat', brow:'flat', eyes:'dot',
-           desc:'표정 변화가 거의 없고 반응을 잘 하지 않습니다.',
-           tip:'반응이 없어도 당황하지 말고 준비한 말을 끝까지 해요.',
-           greet:'안녕하세요. 면접을 시작하겠습니다.',
-           bye:'면접을 마치겠습니다. 수고하셨습니다.'},
-  careful:{name:'꼼꼼한 면접관', bg:'#DCEBE3', rate:0.88, pitch:1, mouth:'soft', brow:'flat', eyes:'dot', glasses:true,
-           desc:'천천히 말하고 대답을 하나하나 적습니다.',
-           tip:'숫자, 기간, 경험처럼 구체적인 내용을 넣어 대답해요.',
-           greet:'안녕하세요. 지금부터 몇 가지를 자세히 여쭤보겠습니다. 천천히 대답해 주세요.',
-           bye:'자세히 대답해 주셔서 감사합니다. 면접을 마치겠습니다.'},
-  bright: {name:'활기찬 면접관', bg:'#FFDCD2', rate:1.1, pitch:1.1, mouth:'grin', brow:'soft', eyes:'smile', blush:true,
-           desc:'목소리가 밝고 말이 조금 빠릅니다.',
-           tip:'말이 빨라서 못 들었으면 "다시 한번 말씀해 주시겠어요?" 하고 물어봐요.',
-           greet:'안녕하세요! 만나서 정말 반가워요. 바로 시작해 볼까요?',
-           bye:'와, 수고하셨어요! 오늘 정말 잘하셨습니다. 좋은 하루 보내세요!'},
-  senior: {name:'나이 지긋한 사장님', bg:'#E6DCCB', rate:0.9, pitch:0.95, mouth:'soft', brow:'soft', eyes:'dot', old:true,
-           desc:'느리고 낮은 목소리로 말합니다. 예의를 중요하게 봅니다.',
-           tip:'들어갈 때와 나올 때 인사를 꼭 하고, 끝까지 공손하게 대답해요.',
-           greet:'어서 와요. 자, 앉아요. 몇 가지만 물어보겠습니다.',
-           bye:'그래요, 잘 들었습니다. 수고했어요. 조심히 가요.'}
-};
-const TYPE_KEYS = Object.keys(TYPES);
-
-/* ---------- 목소리: 나이와 억양 ---------- */
-/* 사진(유형·성별 공통, 얼굴 1·2·3번)의 나이대 */
-const AGES={boss:[50,60,50],kind:[40,30,50],strict:[40,50,30],blank:[30,50,20],careful:[40,50,30],bright:[30,20,30],senior:[60,70,60]};
-/* 목소리 4종(남·여 각각): [이름, 느낌, 높이 배율, 빠르기 배율] */
-const VOICES={
-  m:[['청년','밝고 가벼운',1.13,1.06],['중년','차분하고 또렷한',1,1],['장년','굵고 낮은',.86,.95],['노년','느리고 깊은',.74,.84]],
-  f:[['청년','맑고 높은',1.15,1.06],['중년','부드럽고 또렷한',1.02,1],['장년','낮고 차분한',.9,.95],['노년','느리고 잔잔한',.8,.84]]
-};
-/* 유형별 억양: 문장 끝(end)의 높이·빠르기, 중간에 끊어 읽기(phrase), 앞뒤 출렁임(wave), 높낮이 없음(mono) */
-const TONES={
-  boss:   {n:'무겁게 내려가는 억양', end:.82, endRate:.88},
-  kind:   {n:'부드럽게 올라가는 억양', end:1.16, endRate:.97},
-  strict: {n:'짧고 단호한 억양', end:.9, endRate:1.1},
-  blank:  {n:'높낮이 없는 억양', mono:true},
-  careful:{n:'또박또박 끊어 읽는 억양', end:1, endRate:.9, phrase:true},
-  bright: {n:'통통 튀는 억양', end:1.28, endRate:1.04, wave:.12, phrase:true},
-  senior: {n:'느릿하게 깔리는 억양', end:.86, endRate:.85, phrase:true}
-};
-/* 고른 목소리 번호(0~3). 고르지 않았으면 사진 나이대에 맞춘다: 20·30대 청년, 40대 중년, 50대 장년, 60·70대 노년 */
-const voiceNo=iv=>{ if(iv.voice>=1&&iv.voice<=4) return iv.voice-1; const a=iv.photo?40:AGES[iv.type][(iv.face|0)%3]; return a<=30?0:a<=40?1:a<=50?2:3; };
-const voiceOf=iv=>VOICES[iv.gender==='m'?'m':'f'][voiceNo(iv)];
-/* 한 문장을 [앞부분…, 끝부분]으로 나눠 조각마다 높이·빠르기를 달리해 억양을 만든다 */
-function toneChunks(text,tone){
-  const out=[];
-  (text.match(/[^.!?]+[.!?]*/g)||[text]).forEach(sn=>{
-    sn=sn.trim(); if(!sn) return; const w=sn.split(/\s+/);
-    if(tone.mono||w.length<3){ out.push({t:sn,p:1,r:1}); return; }
-    const n=w.length>=5?2:1, body=w.slice(0,-n), wave=tone.wave||0;
-    if(tone.phrase&&body.length>=4){ const h=Math.ceil(body.length/2); out.push({t:body.slice(0,h).join(' '),p:1+wave,r:1},{t:body.slice(h).join(' '),p:1-wave,r:1}); }
-    else out.push({t:body.join(' '),p:1+wave/2,r:1});
-    out.push({t:w.slice(-n).join(' '),p:tone.end,r:tone.endRate});
-  });
-  return out;
-}
-
-const SURN  = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신'];
-function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const at=(v,arr)=>arr[Math.floor(v*arr.length)%arr.length];
-/* 직접 올린 사진: [{id,data(JPEG dataURL),meta(눈·입 좌표 또는 null)}] — 이 기기 localStorage 에만 저장 */
-const PKEY='interviewer-worksheet-photos';
-let customs=[]; try{ customs=JSON.parse(localStorage.getItem(PKEY))||[]; }catch(e){}
-const saveCustoms=()=>{ try{ localStorage.setItem(PKEY,JSON.stringify(customs)); return true; }catch(e){ return false; } };
-const FACES=3;   /* 유형·성별마다 준비된 얼굴 수: 이름_성별.jpg, …2.jpg, …3.jpg */
-function look(iv){
-  const r=rng(iv.seed), v=[r(),r()], t=TYPES[iv.type];
-  const title = t.boss ? at(v[0],['전무','상무','본부장','이사']) : t.old ? at(v[0],['사장','이사','대표']) : iv.type==='bright' ? at(v[0],['대리','주임','매니저']) : at(v[0],['부장','팀장','과장','실장']);
-  const key=`${iv.type}_${iv.gender==='m'?'m':'f'}${(iv.face|0)%FACES?(iv.face|0)%FACES+1:''}`, c=iv.photo&&customs.find(x=>x.id===iv.photo);
-  return {t, male:iv.gender==='m', label:at(v[1],SURN)+' '+title, custom:!!c, src:c?c.data:`img/${key}.jpg`, meta:c?c.meta:(typeof FACE_META==='object'?FACE_META[key]:null)};
-}
-const photo=iv=>{const L=look(iv);return `<img src="${L.src}" alt="${L.t.name} ${L.label}" draggable="false">`};
-
-/* ---------- 상태 저장 ---------- */
-const KEY='interviewer-worksheet-v3';
-const newSeed=()=>Math.floor(Math.random()*1e9);
-let state={panel:[{type:'boss',gender:'m',seed:newSeed()},{type:'boss',gender:'f',seed:newSeed()}],questions:'',order:'seq',speed:'1',timer:'0',text:'show',greet:'on',name:''};
-try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.panel)&&s.panel.length) state=Object.assign(state,s);}catch(e){}
-state.panel=state.panel.filter(p=>TYPES[p.type]).slice(0,3); if(!state.panel.length) state.panel=[{type:'boss',gender:'m',seed:newSeed()}];
-const newUid=()=>'i'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
-state.panel.forEach(p=>{ if(!p.uid) p.uid=newUid(); });
-customs.forEach(c=>{ if(!c.owner){ const p=state.panel.find(p=>p.photo===c.id); if(p) c.owner=p.uid; } });
-customs=customs.filter(c=>state.panel.some(p=>p.uid===c.owner));
-state.panel.forEach(p=>{ if(p.photo&&!customs.some(c=>c.id===p.photo&&c.owner===p.uid)) delete p.photo; });
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-/* ---------- 음성 ---------- */
-const synth=window.speechSynthesis||null;
-let voices=[], utter=null, speakToken=0;
-const MALE=/InJoon|Hyunsu|BongJin|GookMin|남성|\bmale/i, FEMALE=/SunHi|Heami|JiMin|SeoHyeon|SoonBok|YuJin|Yuna|여성|female/i;
-function loadVoices(){
-  if(!synth) return;
-  voices=synth.getVoices().filter(v=>/^ko/i.test(v.lang));
-  const n=$('voicenote');
-  if(!synth.getVoices().length) return;
-  const vi=document.getElementById('voiceinfo'); if(vi){ const m=voices.filter(v=>MALE.test(v.name)).length, w=voices.filter(v=>FEMALE.test(v.name)).length;
-    vi.textContent=voices.length?`🔊 이 기기의 한국어 음성 ${voices.length}개 (남 ${m} · 여 ${w})${voices.length<3?' — 엣지(Edge) 브라우저로 열면 남·여 음성이 더 많아 면접관마다 목소리가 더 다르게 들립니다.':''}`:''; }
-  if(!voices.length){n.hidden=false;n.textContent='⚠️ 이 기기에서 한국어 음성을 찾지 못했습니다. 크롬이나 엣지 브라우저로 열면 한국어 목소리가 나옵니다.';}
-  else n.hidden=true;
-}
-if(synth){loadVoices(); synth.addEventListener&&synth.addEventListener('voiceschanged',loadVoices);}
-else{ $('voicenote').hidden=false; $('voicenote').textContent='⚠️ 이 브라우저는 음성 읽기를 지원하지 않습니다. 크롬이나 엣지 브라우저로 열어 주세요.'; }
-
-/* 같은 성별 면접관이 여럿이면 기기에 있는 음성을 서로 다르게 나눠 준다 */
-function voiceFor(iv){
-  const male=iv.gender==='m', same=voices.filter(v=>(male?MALE:FEMALE).test(v.name)), other=voices.filter(v=>(male?FEMALE:MALE).test(v.name));
-  const pick=voiceNo(iv);   /* 기기에 같은 성별 음성이 여러 개면 목소리 종류마다 다른 음성을 쓴다 */
-  if(same.length) return {voice:same[pick%same.length], shift:1};
-  const pool=voices.filter(v=>!other.includes(v));
-  if(pool.length) return {voice:pool[pick%pool.length], shift:male?.72:1.08};   /* 성별이 드러나지 않는 음성: 높낮이로 구분 */
-  return {voice:voices[0]||null, shift:male?.62:1.12};                          /* 반대 성별 음성뿐: 더 크게 조정 */
-}
-let utters=[];
-function speak(text,iv,onstart,onend){
-  const my=++speakToken;
-  const done=()=>{ if(my===speakToken){ speakToken++; onend&&onend(); } };
-  if(!synth){ onstart&&onstart(); setTimeout(done,1200); return; }
-  synth.cancel();
-  const t=TYPES[iv.type], vo=voiceOf(iv), fx=[vo[2],vo[3]], V=voiceFor(iv), parts=toneChunks(text,TONES[iv.type]);
-  const speed=parseFloat(state.speed||1), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-  utters=parts.map((c,i)=>{                 /* 참조를 잡아 두지 않으면 크롬에서 onend가 빠질 수 있다 */
-    const u=new SpeechSynthesisUtterance(c.t); u.lang='ko-KR'; if(V.voice) u.voice=V.voice;
-    u.pitch=cl(t.pitch*fx[0]*V.shift*c.p,.3,2); u.rate=cl(t.rate*fx[1]*speed*c.r,.5,2);
-    if(i===0) u.onstart=()=>{ if(my===speakToken) onstart&&onstart(); };
-    if(i===parts.length-1) u.onend=done;
-    u.onerror=done;
-    return u;
-  });
-  setTimeout(()=>{ if(my===speakToken) utters.forEach(u=>synth.speak(u)); },80);
-}
-function hush(){ speakToken++; const ss=document.getElementById('seats'); ss&&ss.classList.remove('speaking'); synth&&synth.cancel(); document.querySelectorAll('.talking').forEach(e=>e.classList.remove('talking')); }
-
-/* ---------- 1단계 ---------- */
-function renderPanel(){
-  const box=$('panel'); box.innerHTML='';
-  state.panel.forEach((iv,i)=>{
-    const L=look(iv), t=L.t, el=document.createElement('div'), mine=customs.filter(c=>c.owner===iv.uid); el.className='iv';
-    el.innerHTML=`${state.panel.length>1?`<button class="x" data-a="del" aria-label="면접관 빼기">✕</button>`:''}
-      <div class="pic">${photo(iv)}</div>
-      <h3>${t.name}</h3><div class="nm">${L.label} · ${L.male?'남자':'여자'} ${voiceOf(iv)[0]} 목소리 (${voiceOf(iv)[1]})<br>${TONES[iv.type].n}</div>
-      <div class="chips" role="group" aria-label="유형">${TYPE_KEYS.map(k=>`<button data-a="type" data-k="${k}" aria-pressed="${k===iv.type}">${TYPES[k].name.replace(' 면접관','')}</button>`).join('')}</div>
-      <div class="tip">${t.desc}<br><b>이럴 땐 이렇게</b> ${t.tip}</div>
-      <div class="row">
-        <button class="btn small" data-a="roll">🎲 새 얼굴</button>
-        <button class="btn ghost small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
-        <button class="btn ghost small" data-a="hear">🔊 목소리</button>
-        <button class="btn ghost small" data-a="png">⬇ 사진 저장</button>
-        <button class="btn accent small" data-a="up">📷 사진 넣기</button>
-      </div>
-      <label class="agesel">${L.male?'남자':'여자'} 목소리 <select data-voice aria-label="목소리 종류">${VOICES[L.male?'m':'f'].map((v,n)=>`<option value="${n+1}" ${voiceNo(iv)===n?'selected':''}>${n+1}. ${v[0]} · ${v[1]}</option>`).join('')}</select></label>
-      <div class="upmsg" role="status"></div>
-      ${mine.length?`<div class="myphotos"><span>이 면접관 사진</span>${mine.map(c=>`<span class="ph"><button class="use" data-a="use" data-id="${c.id}" aria-pressed="${iv.photo===c.id}" aria-label="이 사진 쓰기"><img src="${c.data}" alt=""></button><button class="rm" data-a="rm" data-id="${c.id}" aria-label="사진 지우기">✕</button></span>`).join('')}${L.custom?'<button class="btn ghost small" data-a="stock">기본 사진으로</button>':''}</div>`:''}`;
-    el.addEventListener('click',e=>{
-      const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
-      if(a==='hear'){ const av=el.querySelector('.pic'); speak(t.greet,iv,()=>av.classList.add('talking'),()=>av.classList.remove('talking')); return; }
-      if(a==='png'){ savePNG(iv); return; }
-      if(a==='up'){ upTarget={iv,msg:el.querySelector('.upmsg')}; $('upfile').value=''; $('upfile').click(); return; }
-      if(a==='use') iv.photo=b.dataset.id;
-      if(a==='stock') delete iv.photo;
-      if(a==='rm'){ if(!confirm('이 사진을 지울까요?')) return; customs=customs.filter(c=>c.id!==b.dataset.id); state.panel.forEach(p=>{ if(p.photo===b.dataset.id) delete p.photo; }); saveCustoms(); }
-      hush();
-      if(a==='del'){ state.panel.splice(i,1); customs=customs.filter(c=>c.owner!==iv.uid); saveCustoms(); }
-      if(a==='type') iv.type=b.dataset.k;
-      if(a==='roll'){ if(iv.photo) delete iv.photo; else iv.face=((iv.face|0)+1)%FACES; iv.seed=newSeed(); }
-      if(a==='gender') iv.gender=L.male?'f':'m';
-      save(); renderPanel();
-    });
-    el.querySelector('[data-voice]').onchange=e=>{ hush(); iv.voice=+e.target.value; delete iv.age; save(); renderPanel(); };
-    box.appendChild(el);
-  });
-  if(state.panel.length<3){
-    const add=document.createElement('button'); add.className='addiv'; add.textContent='＋ 면접관 한 명 더';
-    add.onclick=()=>{ const used=state.panel.map(p=>p.type); const k=TYPE_KEYS.find(x=>!used.includes(x))||'blank';
-      state.panel.push({uid:newUid(),type:k,gender:Math.random()<.5?'m':'f',seed:newSeed(),face:Math.floor(Math.random()*FACES)}); save(); renderPanel(); };
-    box.appendChild(add);
-  }
-}
-function savePNG(iv){
-  const L=look(iv), a=document.createElement('a'); a.href=L.src; a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.custom?'넣은사진':L.male?'남':'여'}.jpg`; a.click();
-}
-
-/* ---------- 넣은 사진으로 면접관 만들기 ---------- */
-const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const MP_MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-let upTarget=null, lmPromise=null;
-/* 얼굴 인식 모델은 처음 사진을 올릴 때만 내려받는다. 사진 자체는 어디로도 보내지 않는다. */
-function landmarker(){
-  return lmPromise||(lmPromise=(async()=>{
-    const V=await import(MP+'/vision_bundle.mjs'), files=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
-    return V.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MP_MODEL,delegate:'CPU'},runningMode:'IMAGE',numFaces:1});
-  })().catch(e=>{ lmPromise=null; throw e; }));
-}
-const EYE_IDX=[{u:[33,246,161,160,159,158,157,173,133],l:[33,7,163,144,145,153,154,155,133],iris:[468,469,471]},{u:[362,398,384,385,386,387,388,466,263],l:[362,382,381,380,374,373,390,249,263],iris:[473,474,476]}];
-const MU_IDX=[78,191,80,81,82,13,312,311,310,415,308], ML_IDX=[78,95,88,178,87,14,317,402,318,324,308];
-async function makeCustom(blob){
-  const url=URL.createObjectURL(blob), im=new Image(); im.src=url;
-  try{ await im.decode(); } finally { URL.revokeObjectURL(url); }
-  const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.round(im.naturalWidth*sc), H=Math.round(im.naturalHeight*sc);
-  const work=document.createElement('canvas'); work.width=W; work.height=H; work.getContext('2d').drawImage(im,0,0,W,H);
-  let p=null, modelFailed=false;
-  try{ const r=(await landmarker()).detect(work); p=(r.faceLandmarks&&r.faceLandmarks[0])||null; }catch(e){ modelFailed=true; }
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let cw, ch, cx, cy;
-  if(p){   /* 얼굴이 화면의 30% 높이, 눈이 위에서 1/3 지점에 오도록 3:4로 자른다 */
-    const faceH=(p[152].y-p[10].y)*H, eyeY=(p[468].y+p[473].y)/2*H, faceX=(p[234].x+p[454].x)/2*W;
-    ch=faceH/0.30; cw=ch*0.75; if(cw>W){ cw=W; ch=cw/0.75; } if(ch>H){ ch=H; cw=ch*0.75; }
-    cx=clamp(faceX-cw/2,0,W-cw); cy=clamp(eyeY-ch*0.33,0,H-ch);
-  } else { cw=Math.min(W,H*0.75); ch=cw/0.75; cx=(W-cw)/2; cy=(H-ch)*0.2; }
-  const OW=810, OH=1080, out=document.createElement('canvas'); out.width=OW; out.height=OH;
-  out.getContext('2d').drawImage(work,cx,cy,cw,ch,0,0,OW,OH);
-  let meta=null;
-  if(p){ const k=OW/cw, P=i=>[Math.round((p[i].x*W-cx)*k*10)/10, Math.round((p[i].y*H-cy)*k*10)/10];
-    meta={e:EYE_IDX.map(E=>({u:E.u.map(P),l:E.l.map(P),c:P(E.iris[0]),r:Math.round(Math.abs(p[E.iris[1]].x-p[E.iris[2]].x)*W*k*5)/10})),mu:MU_IDX.map(P),ml:ML_IDX.map(P),lip:P(17),chin:P(152)}; }
-  return {c:{id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4), data:out.toDataURL('image/jpeg',0.85), meta}, modelFailed};
-}
-$('upfile').addEventListener('change',async e=>{
-  const file=e.target.files[0], T=upTarget; if(!file||!T) return;
-  T.msg.textContent='⏳ 사진에서 얼굴을 찾는 중… (처음에는 조금 걸려요)';
-  try{
-    const {c,modelFailed}=await makeCustom(file);
-    c.owner=T.iv.uid; customs.push(c);
-    const own=customs.filter(x=>x.owner===c.owner); if(own.length>3) customs=customs.filter(x=>x!==own[0]);   /* 면접관마다 3장까지 */
-    T.iv.photo=c.id; const kept=saveCustoms(); save(); renderPanel();
-    const notes=[];
-    if(modelFailed) notes.push('얼굴 인식 도구를 불러오지 못해 움직임 없이 사진만 넣었습니다. 인터넷 연결을 확인한 뒤 다시 올려 보세요.');
-    else if(!c.meta) notes.push('사진에서 얼굴을 찾지 못해 움직임 없이 사진만 넣었습니다. 얼굴이 정면으로 크게 나온 사진을 써 보세요.');
-    if(!kept) notes.push('저장 공간이 부족해 이 사진은 창을 닫으면 사라집니다. 넣은 사진을 몇 장 지워 주세요.');
-    if(notes.length) alert(notes.join('\n\n'));
-  }catch(err){ T.msg.textContent='⚠️ 이 파일은 사진으로 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.'; }
-});
-
-/* ---------- 2단계 ---------- */
-const SETS=[
-  {name:'기본 질문',sub:'어느 면접에서나 나오는 질문',q:['자기소개를 해 주세요.','우리 회사에 지원한 이유는 무엇인가요?','자신의 장점은 무엇인가요?','자신의 단점은 무엇이고, 어떻게 고치려고 하나요?','학교생활에서 가장 기억에 남는 일은 무엇인가요?','마지막으로 하고 싶은 말이 있나요?']},
-  {name:'일·직무 질문',sub:'일할 준비가 되었는지 묻는 질문',q:['이 일을 하기 위해 어떤 준비를 했나요?','실습이나 아르바이트를 해 본 경험이 있나요?','집에서 회사까지 어떻게 출근할 건가요?','오래 서서 일하거나 같은 일을 반복해도 괜찮은가요?','일하면서 가장 중요하다고 생각하는 것은 무엇인가요?']},
-  {name:'상황 질문',sub:'이럴 땐 어떻게 할지 묻는 질문',q:['늦잠을 자서 지각할 것 같으면 어떻게 하겠습니까?','손님이 화를 내면 어떻게 하겠습니까?','맡은 일을 실수했을 때 어떻게 하겠습니까?','모르는 일을 시키면 어떻게 하겠습니까?','동료와 의견이 다르면 어떻게 하겠습니까?']},
-  {name:'진학 면접 질문',sub:'대학·전공과 면접 질문',q:['우리 학과에 지원한 동기는 무엇인가요?','고등학교에서 가장 열심히 한 활동은 무엇인가요?','입학한 뒤 어떻게 공부할 계획인가요?','졸업한 뒤 어떤 일을 하고 싶나요?']}
-];
-const parseQ=()=>$('qtext').value.split(/\r?\n/).map(s=>s.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim()).filter(Boolean);
-function countQ(){ $('qcount').textContent=`질문 ${parseQ().length}개`; }
-function initStep2(){
-  $('qtext').value=state.questions; countQ();
-  $('qtext').addEventListener('input',()=>{state.questions=$('qtext').value;countQ();save();});
-  $('qclear').onclick=()=>{ if(!$('qtext').value.trim()||confirm('쓴 질문을 모두 지울까요?')){ $('qtext').value='';state.questions='';countQ();save(); } };
-  SETS.forEach(s=>{ const b=document.createElement('button'); b.innerHTML=`＋ ${s.name} <small>${s.sub} · ${s.q.length}개</small>`;
-    b.onclick=()=>{ const have=parseQ(), add=s.q.filter(q=>!have.includes(q)); $('qtext').value=have.concat(add).join('\n'); state.questions=$('qtext').value; countQ(); save(); };
-    $('sets').appendChild(b); });
-  [['o-order','order'],['o-speed','speed'],['o-timer','timer'],['o-text','text'],['o-greet','greet']].forEach(([id,k])=>{
-    $(id).value=state[k]; $(id).onchange=()=>{state[k]=$(id).value;save();}; });
-  $('start').onclick=startInterview;
-}
-
-/* ---------- 3단계 ---------- */
-let S=null, tick=null;
-function startInterview(){
-  const qs=parseQ();
-  if(!qs.length){ alert('질문을 한 개 이상 써 주세요.'); $('qtext').focus(); return; }
-  let list=qs.slice();
-  if(state.order==='shuffle') for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
-  S={list,idx:-1,ans:list.map(()=>({memo:'',rate:''})),phase:'greet',show:state.text==='show',left:0,askers:[]};
-  const seats=$('seats'); seats.className='seats'+(state.panel.length===1?' one':'');
-  seats.innerHTML=state.panel.map((iv,i)=>`<div class="seat" data-i="${i}" role="button" tabindex="0" title="누르면 이 면접관이 다음 질문을 합니다"><canvas role="img" aria-label="${look(iv).t.name} ${look(iv).label}"></canvas><span class="tag">${look(iv).t.name.replace(' 면접관','')} · ${look(iv).label}<span class="wave"><i></i><i></i><i></i></span></span></div>`).join('');
-  show(3);
-  startFaces();
-  if(state.greet==='on') say(TYPES[state.panel[0].type].greet,0,()=>ask(0)); else ask(0);
-  paint();
-}
-function say(text,pi,then){
-  const seat=$('seats').children[pi], av=seat, all=$('seats');
-  [...all.children].forEach(x=>x.classList.remove('talking')); all.classList.remove('speaking');
-  S.phase = S.phase==='greet'||S.phase==='bye' ? S.phase : 'ask'; paint();
-  speak(text,state.panel[pi],()=>{[...all.children].forEach(x=>x.classList.toggle('talking',x===av));all.classList.add('speaking');},()=>{all.classList.remove('speaking');av.classList.remove('talking'); then&&then();});
-}
-/* 질문자: 정해진 적이 있으면(다시 듣기·이전) 그대로, 없으면 바로 앞 질문자의 다음 사람 — 순서대로 한 명씩 */
-function whoAsks(i){
-  if(S.askers[i]==null) S.askers[i] = i===0 ? 0 : (whoAsks(i-1)+1)%state.panel.length;
-  return S.askers[i];
-}
-/* 면접관을 누르면 그 면접관이 다음 질문을 한다 */
-function askBy(pi){
-  if(!S||S.phase==='bye'||!(pi>=0&&pi<state.panel.length)) return;
-  const ni=S.idx+1; if(ni>=S.list.length) return;      /* 남은 질문이 없으면 「면접 마치기」로 끝낸다 */
-  S.askers.length=ni; S.askers[ni]=pi; ask(ni);         /* 이후 질문은 이 사람 다음 순서로 이어진다 */
-}
-function ask(i){
-  stopTimer(); S.idx=i; S.phase='ask';
-  $('memo').value=S.ans[i].memo; paintRate();
-  say(S.list[i], whoAsks(i), ()=>{ S.phase='answer'; startTimer(); paint(); });
-  paint();
-}
-function startTimer(){
-  const total=parseInt(state.timer,10)||0; stopTimer(); if(!total) return;
-  S.left=total; const bar=$('st-bar').firstElementChild; bar.style.transition='none'; bar.style.width='100%';
-  requestAnimationFrame(()=>{bar.style.transition='';});
-  tick=setInterval(()=>{ S.left--; bar.style.width=Math.max(0,S.left/total*100)+'%';
-    if(S.left<=0){ stopTimer(); S.phase='over'; beep(); } paint(); },1000);
-}
-function stopTimer(){ clearInterval(tick); tick=null; }
-function beep(){ try{ const C=new (window.AudioContext||window.webkitAudioContext)(), o=C.createOscillator(), g=C.createGain(); o.frequency.value=660; g.gain.value=.08; o.connect(g).connect(C.destination); o.start(); o.stop(C.currentTime+.35); o.onended=()=>C.close(); }catch(e){} }
-function paint(){
-  if(!S) return; const n=S.list.length, i=S.idx, timed=parseInt(state.timer,10)>0, inQ=i>=0&&S.phase!=='bye';
-  $('st-no').textContent = inQ ? `질문 ${i+1} / ${n} · ${look(state.panel[whoAsks(i)]).label}` : S.phase==='bye' ? '끝인사' : '시작 인사';
-  const q=$('st-q');
-  if(!inQ){ q.className='q hidden'; q.textContent= S.phase==='bye' ? '면접관의 끝인사를 듣고 인사해요. "감사합니다."' : '면접관의 인사를 잘 들어요. 바른 자세로 앉았나요?'; }
-  else if(S.show){ q.className='q'; q.textContent=S.list[i]; }
-  else { q.className='q hidden'; q.textContent='👂 글자 없이 잘 듣고 대답해 보세요.'; }
-  const p=$('st-pill');
-  p.className='pill '+({ask:'talk',greet:'talk',bye:'talk',answer:'ans',over:'over'}[S.phase]||'');
-  p.textContent={ask:'🔊 면접관이 질문하는 중',greet:'🔊 면접관이 인사하는 중',bye:'🔊 면접관이 인사하는 중',answer:'🙋 이제 대답할 차례예요',over:'⏰ 시간이 다 됐어요'}[S.phase];
-  $('st-bar').hidden=!(timed&&(S.phase==='answer'||S.phase==='over'));
-  $('st-sec').textContent = timed&&S.phase==='answer' ? `${S.left}초` : '';
-  $('st-toggle').hidden=!inQ; $('st-toggle').textContent=S.show?'글자 숨기기':'글자 보기';
-  $('b-prev').disabled=i<=0||S.phase==='bye'; $('b-replay').disabled=!inQ; $('b-next').disabled=i<0||S.phase==='bye';
-  $('b-next').textContent = i>=n-1 ? '면접 마치기 ✔' : '다음 질문 ▶';
-  $('pickhint').hidden = state.panel.length<2 || S.phase==='bye' || i>=n-1;
-  $('memo').disabled=!inQ; $('b-memo').disabled=!inQ; if(!inQ) $('minebox').hidden=true;
-}
-function paintRate(){ const v=S&&S.idx>=0?S.ans[S.idx].rate:''; [...$('rate').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); }
-function next(){ if(!S||S.idx<0||S.phase==='bye') return; if(S.idx>=S.list.length-1) finish(); else ask(S.idx+1); }
-function prev(){ if(S&&S.idx>0&&S.phase!=='bye') ask(S.idx-1); }
-function replay(){ if(S&&S.idx>=0&&S.phase!=='bye') ask(S.idx); }
-function finish(){
-  stopTimer();
-  if(state.greet==='on'){ S.phase='bye'; say(TYPES[state.panel[0].type].bye,0,()=>review()); paint(); }
-  else review();
-}
-function initStep3(){
-  $('seats').addEventListener('click',e=>{ const seat=e.target.closest('.seat'); if(seat) askBy(+seat.dataset.i); });
-  $('seats').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const seat=e.target.closest('.seat'); if(seat){ e.preventDefault(); askBy(+seat.dataset.i); } } });
-  $('b-next').onclick=next; $('b-prev').onclick=prev; $('b-replay').onclick=replay;
-  $('st-toggle').onclick=()=>{S.show=!S.show;paint();};
-  $('b-memo').onclick=()=>{ const m=$('minebox'); m.hidden=!m.hidden; if(!m.hidden) $('memo').focus(); };
-  $('b-full').onclick=()=>{ const d=document; if(d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{}); };
-  $('memo').addEventListener('input',()=>{ if(S&&S.idx>=0) S.ans[S.idx].memo=$('memo').value; });
-  $('rate').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!S||S.idx<0) return; const a=S.ans[S.idx]; a.rate=a.rate===b.dataset.v?'':b.dataset.v; paintRate(); });
-  $('b-quit').onclick=()=>{ if(confirm('면접을 그만하고 돌아보기로 갈까요?')){ hush(); stopTimer(); review(); } };
-  document.addEventListener('keydown',e=>{
-    if(!$('s3').classList.contains('on')||/TEXTAREA|INPUT|SELECT|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey) return;
-    if(e.key==='ArrowRight') next(); else if(e.key==='ArrowLeft') prev(); else if(e.key==='r'||e.key==='R'||e.key==='ㄱ') replay();
-  });
-}
-
-/* ---------- 얼굴 움직임: 눈 깜빡임 · 눈동자 · 입 ---------- */
-const META = typeof FACE_META==='object' ? FACE_META : {};
-const byX=pts=>pts.slice().sort((a,b)=>a[0]-b[0]);
-function lineY(pts,x){
-  const n=pts.length; if(x<=pts[0][0]) return pts[0][1]; if(x>=pts[n-1][0]) return pts[n-1][1];
-  for(let i=1;i<n;i++) if(x<=pts[i][0]){ const a=pts[i-1], b=pts[i]; return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1); }
-}
-class LiveFace{
-  constructor(canvas,src,meta){
-    this.cv=canvas; this.ctx=canvas.getContext('2d',{willReadFrequently:true}); this.meta=meta; this.ok=false;
-    this.b=0; this.g=0; this.o=0; this.gT=0; this.oT=0; this.drawn={b:0,g:0,o:0};
-    this.nextBlink=performance.now()+800+Math.random()*2500; this.blinkAt=0; this.nextGaze=0; this.nextSyl=0;
-    const im=new Image();
-    im.onload=()=>{ canvas.width=im.naturalWidth; canvas.height=im.naturalHeight; this.ctx.drawImage(im,0,0);
-      if(meta){ try{ this.prep(); this.ok=true; }catch(e){ /* file:// 등에서 픽셀을 못 읽으면 정지 사진으로 둔다 */ } } };
-    im.src=src;
-  }
-  grab(x,y,w,h){ x=Math.max(0,Math.floor(x)); y=Math.max(0,Math.floor(y)); w=Math.min(this.cv.width-x,Math.ceil(w)); h=Math.min(this.cv.height-y,Math.ceil(h));
-    return {x,y,w,h,src:this.ctx.getImageData(x,y,w,h),dst:this.ctx.createImageData(w,h)}; }
-  prep(){
-    const m=this.meta;
-    this.eyes=m.e.map(e=>{
-      const u=byX(e.u), l=byX(e.l), x0=u[0][0], x1=u[u.length-1][0];
-      let hi=0, top=1e9, bot=0; for(let x=x0;x<=x1;x++){ const a=lineY(u,x), b=lineY(l,x); hi=Math.max(hi,b-a); top=Math.min(top,a); bot=Math.max(bot,b); }
-      const k=Math.max(6,hi*1.1), R=this.grab(x0-3,top-k-2,x1-x0+6,bot-top+k+6);
-      R.U=new Float32Array(R.w); R.L=new Float32Array(R.w);
-      for(let i=0;i<R.w;i++){ const x=R.x+i; R.U[i]=lineY(u,x)-R.y; R.L[i]=Math.max(lineY(l,x),lineY(u,x))-R.y+1.5; }
-      R.k=k; R.x0=x0-R.x; R.x1=x1-R.x; R.G=e.r*0.5; return R;
-    });
-    /* 입·턱·볼: 입 너비보다 넓게, 코 밑에서 턱 아래(목)까지를 한 덩어리로 움직인다 */
-    const mu=byX(m.mu), ml=byX(m.ml), x0=mu[0][0], x1=mu[mu.length-1][0], hw=(x1-x0)/2, cx=(x0+x1)/2;
-    const ex=[]; m.e.forEach(e=>e.u.forEach(p=>ex.push(p[0])));
-    const eyeW=Math.max(...ex)-Math.min(...ex), W2=Math.max(hw*1.5,eyeW*0.6);      /* 볼까지의 반너비 */
-    let top=1e9; for(const p of mu) top=Math.min(top,p[1]);
-    const lipB=m.lip[1], chin=m.chin[1], neck=Math.max(8,(chin-lipB)*0.6), up=hw*0.9;
-    const M=this.grab(cx-W2,top-up-2,W2*2,chin+neck-(top-up)+4);
-    M.LL=new Float32Array(M.w); M.P=new Float32Array(M.w); M.WX=new Float32Array(M.w);
-    for(let i=0;i<M.w;i++){ const x=M.x+i, d=Math.min(1,Math.abs(x-cx)/(hw*1.05)), dw=Math.min(1,Math.abs(x-cx)/W2);
-      M.LL[i]=Math.max(lineY(ml,x),lineY(mu,x))-M.y;            /* 입술이 갈라지는 선 (입 밖에서는 입꼬리 높이) */
-      M.P[i]=d<1?Math.pow(Math.cos(d*Math.PI/2),1.6):0;        /* 입이 벌어지는 정도: 가운데 1, 입꼬리 0 */
-      M.WX[i]=Math.pow(Math.cos(dw*Math.PI/2),2); }            /* 턱·볼이 내려가는 정도: 가운데 1, 얼굴 가장자리 0 */
-    M.lipT=Math.max(4,lipB-lineY(ml,cx)); M.chin=chin-M.y; M.neck=neck; M.up=up; M.hw=hw; M.cx=cx-M.x;
-    M.D=Math.min(hw*0.5,(M.chin-(M.LL[Math.round(M.cx)]+M.lipT))*0.75); M.Dj=M.D*0.55; M.C=hw*0.09;
-    this.mouth=M;
-  }
-  /* 가로·세로 보간 표본 */
-  static s2(S,w,h,x,y,o,D){ if(x<0)x=0; if(x>w-1.001)x=w-1.001; if(y<0)y=0; if(y>h-1.001)y=h-1.001;
-    const x0=x|0, y0=y|0, tx=x-x0, ty=y-y0, a=(y0*w+x0)*4, b=a+4, c=a+w*4, d=c+4;
-    for(let k=0;k<3;k++){ const t0=S[a+k]+(S[b+k]-S[a+k])*tx, t1=S[c+k]+(S[d+k]-S[c+k])*tx; D[o+k]=t0+(t1-t0)*ty; } D[o+3]=255; }
-  /* 세로 방향 보간 표본 */
-  static sv(S,w,h,x,y,o,D){ if(y<0)y=0; if(y>h-1.001)y=h-1.001; const y0=y|0, t=y-y0, a=(y0*w+x)*4, b=a+w*4;
-    D[o]=S[a]+(S[b]-S[a])*t; D[o+1]=S[a+1]+(S[b+1]-S[a+1])*t; D[o+2]=S[a+2]+(S[b+2]-S[a+2])*t; D[o+3]=255; }
-  static sh(S,w,x,y,o,D){ if(x<0)x=0; if(x>w-1.001)x=w-1.001; const x0=x|0, t=x-x0, a=(y*w+x0)*4, b=a+4;
-    D[o]=S[a]+(S[b]-S[a])*t; D[o+1]=S[a+1]+(S[b+1]-S[a+1])*t; D[o+2]=S[a+2]+(S[b+2]-S[a+2])*t; D[o+3]=255; }
-  drawEyes(b,g){
-    for(const R of this.eyes){
-      const S=R.src.data, D=R.dst.data, w=R.w, h=R.h; D.set(S);
-      for(let i=0;i<w;i++){
-        const u=R.U[i], l=R.L[i]; if(l-u<1.5||i<R.x0||i>R.x1) continue;
-        const t=u-R.k, Lp=u+b*(l-u), mx=Math.sin(Math.PI*(i-R.x0)/(R.x1-R.x0));
-        for(let y=Math.max(0,Math.floor(t)); y<Math.min(h,Math.ceil(l)); y++){
-          const o=(y*w+i)*4;
-          if(y<Lp){ if(b>0.01) LiveFace.sv(S,w,h,i,t+(y-t)*(u-t)/Math.max(1,Lp-t),o,D); }      /* 눈꺼풀이 내려온다 */
-          else if(g){ const my=Math.sin(Math.PI*Math.min(1,Math.max(0,(y-u)/(l-u)))); LiveFace.sh(S,w,i-g*R.G*mx*Math.sqrt(my),y,o,D); }  /* 눈동자가 옆으로 */
-        }
-      }
-      this.ctx.putImageData(R.dst,R.x,R.y);
-    }
-  }
-  drawMouth(open){
-    const M=this.mouth, S=M.src.data, D=M.dst.data, w=M.w, h=M.h, s2=LiveFace.s2; D.set(S);
-    if(open>0.005) for(let i=0;i<w;i++){
-      const P=M.P[i], LL=M.LL[i], jaw=open*M.Dj*M.WX[i], ext=open*(M.D-M.Dj)*P, s=P*jaw+ext;   /* jaw: 턱·볼 전체, ext: 아랫입술이 더 내려가는 몫 */
-      if(jaw<0.12&&ext<0.12) continue;
-      const A=LL+M.lipT, H2=Math.max(1,M.chin-A), dc=i-M.cx, ad=Math.abs(dc)/(2.2*M.hw), side=1-Math.min(1,Math.abs(dc)/M.hw);
-      const bx=ad<1?Math.pow(Math.sin(Math.PI*ad),2):0, pull=(dc<0?-1:1)*open*M.C*bx, upK=jaw*(1-P);
-      for(let y=0;y<h;y++){
-        const o=(y*w+i)*4; let sy;
-        if(y<LL){                                    /* 입 위·볼: 입 높이에 가까울수록 아래로 당겨진다 */
-          if(upK<0.1&&Math.abs(pull)<0.1) continue;
-          if(LL-y>M.up+upK) continue;
-          sy=y; for(let k=0;k<2;k++){ const r=Math.max(0,1-(LL-sy)/M.up); sy=y-upK*r*r*(3-2*r); }
-        }
-        else if(y<LL+s){                             /* 벌어진 입 안 */
-          const dTop=y-LL, dBot=LL+s-y; let r=52-22*side, gg=16-6*side, bb=18-6*side;
-          if(dTop<s*0.3&&dTop<5&&side>0.38&&s>4){ const tt=0.75*Math.min(1,(side-0.38)*6); r+=(226-r)*tt; gg+=(218-gg)*tt; bb+=(208-bb)*tt; }   /* 윗니 */
-          if(dBot<1.2){ s2(S,w,h,i,y-s,o,D); const q=1-dBot/1.2; D[o]=r+(D[o]-r)*q; D[o+1]=gg+(D[o+1]-gg)*q; D[o+2]=bb+(D[o+2]-bb)*q; }
-          else { const a=Math.min(1,(dTop+1)/1.6); D[o]=S[o]+(r-S[o])*a; D[o+1]=S[o+1]+(gg-S[o+1])*a; D[o+2]=S[o+2]+(bb-S[o+2])*a; }
-          continue;
-        }
-        else {                                       /* 아랫입술·턱·목: 턱은 통째로 내려가고 목에서 풀린다 */
-          sy=y-s;
-          for(let k=0;k<3;k++){ const a=sy-LL, lf=a<M.lipT?1:Math.max(0,1-(a-M.lipT)/H2), jf=sy<M.chin?1:Math.max(0,1-(sy-M.chin)/M.neck); sy=y-(jaw*jf+ext*lf); }
-          if(sy<LL) sy=LL;
-        }
-        const vy=(y-LL)/(1.3*M.hw), by=vy>-1&&vy<1?Math.pow(Math.cos(vy*Math.PI/2),2):0;   /* 볼이 입 쪽으로 살짝 모인다 */
-        s2(S,w,h,i+pull*by,sy,o,D);
-      }
-    }
-    this.ctx.putImageData(M.dst,M.x,M.y);
-  }
-  tick(now,talking){
-    if(!this.ok) return;
-    if(!this.blinkAt&&now>this.nextBlink) this.blinkAt=now;
-    if(this.blinkAt){ const p=(now-this.blinkAt)/190; if(p>=1){ this.blinkAt=0; this.b=0; this.nextBlink=now+(Math.random()<0.15?350:2200+Math.random()*3800); } else this.b = p<0.4 ? p/0.4 : 1-(p-0.4)/0.6; }
-    if(now>this.nextGaze){ this.gT = Math.random()<0.6 ? 0 : (Math.random()<0.5?-1:1)*(0.45+Math.random()*0.55); this.nextGaze=now+900+Math.random()*2600; }
-    this.g+=(this.gT-this.g)*0.3; if(Math.abs(this.g-this.gT)<0.02) this.g=this.gT;
-    if(talking){ if(now>this.nextSyl){ this.oT = Math.random()<0.22 ? 0.06 : 0.3+Math.random()*0.7; this.nextSyl=now+75+Math.random()*90; } }
-    else this.oT=0;
-    this.o+=(this.oT-this.o)*0.42; if(this.o<0.02&&!this.oT) this.o=0;
-    const d=this.drawn;
-    if(Math.abs(d.b-this.b)>0.01||Math.abs(d.g-this.g)>0.01){ this.drawEyes(this.b,this.g); d.b=this.b; d.g=this.g; }
-    if(Math.abs(d.o-this.o)>0.01){ this.drawMouth(this.o); d.o=this.o; }
-  }
-}
-let faces=[], raf=0;
-function startFaces(){
-  stopFaces();
-  faces=[...$('seats').children].map((seat,i)=>{ const L=look(state.panel[i]); return {seat,f:new LiveFace(seat.querySelector('canvas'),L.src,L.meta)}; });
-  const loop=now=>{ for(const x of faces) x.f.tick(now,x.seat.classList.contains('talking')); raf=requestAnimationFrame(loop); };
-  raf=requestAnimationFrame(loop);
-}
-function stopFaces(){ cancelAnimationFrame(raf); raf=0; faces=[]; }
-
-/* ---------- 4단계 ---------- */
-const RATE={good:'😀 잘했어요',soso:'🙂 보통이에요',again:'💪 다시 연습','':''};
-function review(){
-  hush(); stopTimer(); show(4);
-  const d=new Date(); if(!$('r-date').value) $('r-date').value=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
-  $('r-who').innerHTML=state.panel.map(iv=>{const L=look(iv);return `<div>${photo(iv)}<span>${L.t.name}<br>${L.label}</span></div>`}).join('');
-  if(!S){ $('r-body').innerHTML='<p class="hint">아직 면접 연습을 하지 않았어요. ② 질문에서 「면접 시작하기」를 눌러 주세요.</p>'; return; }
-  $('r-body').innerHTML=`<table><thead><tr><th>번호</th><th>질문</th><th>내 대답 메모</th><th>스스로 점검</th></tr></thead><tbody>${
-    S.list.map((q,i)=>`<tr><td class="n">${i+1}</td><td>${esc(q)}</td><td><textarea data-i="${i}" aria-label="질문 ${i+1} 메모">${esc(S.ans[i].memo)}</textarea></td><td class="r">${RATE[S.ans[i].rate]}</td></tr>`).join('')}</tbody></table>`;
-  $('r-body').querySelectorAll('textarea').forEach(t=>t.addEventListener('input',()=>{S.ans[t.dataset.i].memo=t.value;}));
-}
-
-/* ---------- 공통 ---------- */
-function show(n){
-  if(n!==3){ stopFaces(); hush(); stopTimer(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
-  document.body.classList.toggle('instage',n===3);
-  document.querySelectorAll('section.step').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
-  document.querySelectorAll('.steps button').forEach(b=>b.dataset.go==n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
-  window.scrollTo({top:0});
-}
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go]'); if(!b) return; const n=+b.dataset.go;
-  if(n===3){ if(S&&$('s3').classList.contains('on')) return; startInterview(); }
-  else if(n===4) review(); else show(n);
-});
-$('again').onclick=startInterview;
-$('print').onclick=()=>window.print();
-$('r-name').value=state.name||''; $('r-name').oninput=()=>{state.name=$('r-name').value;save();};
-window.addEventListener('pagehide',hush);
-renderPanel(); initStep2(); initStep3(); show(1);
-</script>
+<script src="avatar.js"></script>
+<script src="scenarios.js"></script>
+<script src="liveface.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

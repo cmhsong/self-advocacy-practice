@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🗣️%3C/text%3E%3C/svg%3E">
+<title>자기옹호 연습 · 사용 설명서</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+:root{--ink:#1c2733;--sub:#55626f;--line:#d5dce4;--main:#1f5f8b;--accent:#ee9a3a;--ok:#23785a}
+*{box-sizing:border-box}
+html{font-size:17px;scroll-behavior:smooth}
+body{margin:0;background:#f4f1ea;color:var(--ink);line-height:1.75;font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.wrap{max-width:900px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:1.9rem;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:1.35rem;margin:44px 0 10px;padding-top:14px;border-top:3px solid var(--ink)}
+h3{font-size:1.08rem;margin:24px 0 6px;color:var(--main)}
+p{margin:8px 0}
+.sub{color:var(--sub)}
+a{color:var(--main);font-weight:700}
+.go{display:inline-block;background:var(--accent);color:#2b1a05;text-decoration:none;border-radius:12px;padding:10px 20px;font-weight:800;margin:10px 8px 0 0}
+.go.line{background:#fff;border:2px solid var(--main);color:var(--main)}
+nav.toc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 20px;margin-top:22px}
+nav.toc ol{margin:6px 0 0;padding-left:1.3em;columns:2;column-gap:30px}
+@media(max-width:600px){nav.toc ol{columns:1}}
+figure{margin:14px 0}
+figure img{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+figcaption{font-size:.84rem;color:var(--sub);margin-top:4px;text-align:center}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+@media(max-width:700px){.steps3{grid-template-columns:1fr}}
+.steps3 div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px}
+.steps3 b{display:block;font-size:1.05rem;color:var(--main)}
+table{width:100%;border-collapse:collapse;margin:10px 0;background:#fff}
+th,td{border:1px solid #b9c3ce;padding:8px 10px;text-align:left;vertical-align:top;font-size:.93rem}
+th{background:#eef3f9;white-space:nowrap}
+.note{background:#fff5e6;border:1px solid #f0d3a6;border-radius:12px;padding:10px 16px;margin:12px 0;font-size:.95rem}
+.note.safe{background:#e1f2ea;border-color:#a9d9c3}
+kbd{background:#fff;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:8px;padding:1px 8px;font:inherit;font-weight:700;font-size:.9em;white-space:nowrap}
+li{margin:3px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+@media print{body{background:#fff}.wrap{padding:0;max-width:none}.go,nav.toc{display:none}h2{break-after:avoid}figure,table,.note{break-inside:avoid}html{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🗣️ 자기옹호 연습 사용 설명서</h1>
+  <p class="sub">지적장애 학생이 여러 상황에서 자기 생각과 권리를 또렷하게 말하는 연습을 하는 웹 학습 도구입니다. 설치 없이 주소만 열면 됩니다.</p>
+  <a class="go" href="./">▶ 자기옹호 연습 열기</a><a class="go line" href="javascript:print()">🖨 설명서 인쇄</a>
+
+  <nav class="toc"><b>차례</b>
+    <ol>
+      <li><a href="#quick">3분 만에 시작하기</a></li>
+      <li><a href="#lib">① 상황 고르기와 저장소</a></li>
+      <li><a href="#edit">② 상황·인물·대사 설정</a></li>
+      <li><a href="#play">③ 연습하기와 읽기 기능</a></li>
+      <li><a href="#real">실전 모드: 카메라·마이크·녹화</a></li>
+      <li><a href="#review">④ 돌아보기와 기록 저장소</a></li>
+      <li><a href="#sheet">⑤ 학습지 만들기와 인쇄</a></li>
+      <li><a href="#tips">수업에서 쓰는 방법</a></li>
+      <li><a href="#faq">안 될 때 살펴보기</a></li>
+      <li><a href="#privacy">개인 정보와 오픈 소스</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="quick">1. 3분 만에 시작하기</h2>
+  <div class="steps3">
+    <div><b>① 상황을 고릅니다</b>학교·가게·직장·교통·병원·집·안전 20가지 상황 가운데 하나를 골라 <kbd>▶ 연습하기</kbd>를 누릅니다.</div>
+    <div><b>② 듣고 말합니다</b>상대가 말하면 알맞은 말을 고르고, 모범 대사를 소리 내어 따라 말합니다.</div>
+    <div><b>③ 돌아봅니다</b>스스로 점검하고, 기록을 저장하고, 학습지를 인쇄합니다.</div>
+  </div>
+  <p>화면 오른쪽 위 <kbd>❓ 화면 안내</kbd>를 누르면 지금 보고 있는 화면의 단추를 하나씩 짚어 가며 알려 줍니다. 처음 열 때는 자동으로 한 번 나옵니다.</p>
+  <div class="note">컴퓨터·태블릿의 <b>크롬 또는 엣지</b> 브라우저를 권합니다. 엣지는 한국어 남·여 목소리가 더 많아 인물마다 목소리가 더 다르게 들립니다.</div>
+
+  <h2 id="lib">2. ① 상황 고르기와 저장소</h2>
+  <figure><img src="manual/1-lib.png" alt="상황 고르기 화면"><figcaption>상황 고르기: 위쪽에서 연습 방법을 정하고, 카드에서 상황을 고릅니다.</figcaption></figure>
+  <table>
+    <tr><th>연습 방법</th><td><b>알맞은 말 고르기 → 따라 말하기</b>: 자기옹호·소극적·공격적인 말 가운데 알맞은 말을 고른 뒤 따라 말합니다(처음 배울 때).<br><b>듣고 따라 말하기</b>: 모범 대사를 바로 보여 주고 따라 말합니다(가장 쉬움).<br><b>스스로 말하기</b>: 도움말만 보고 내 말로 대답한 뒤 모범 대사를 확인합니다(익숙해진 뒤).</td></tr>
+    <tr><th>말 빠르기</th><td>느리게 · 조금 느리게 · 보통 · 빠르게</td></tr>
+    <tr><th>글자</th><td>「숨기기」로 하면 글자 없이 듣기만 하고 대답합니다.</td></tr>
+    <tr><th>읽어 주기</th><td>「자동」이면 상황 설명·보기·모범 대사를 차례로 읽어 주고, 읽는 곳을 노랗게 표시합니다.</td></tr>
+    <tr><th>실전 모드</th><td>카메라·마이크로 참여하거나, 참여하면서 영상으로 녹화합니다. → <a href="#real">5장</a></td></tr>
+  </table>
+  <h3>저장소 단추</h3>
+  <ul>
+    <li><kbd>＋ 새 상황 만들기</kbd> 빈 상황에서 새로 만듭니다.</li>
+    <li><kbd>⭐ 내 저장소</kbd> 내가 만들어 저장한 상황만 모아 봅니다.</li>
+    <li><kbd>⬇ 내 저장소 내보내기</kbd> 내 상황을 파일(.json)로 받습니다. 다른 컴퓨터나 동료 선생님에게 줄 수 있습니다.</li>
+    <li><kbd>⬆ 가져오기</kbd> 받은 파일을 내 저장소에 넣습니다.</li>
+  </ul>
+
+  <h2 id="edit">3. ② 상황·인물·대사 설정</h2>
+  <p>카드의 <kbd>✏️ 설정</kbd>을 누르면 열립니다. 고친 내용은 왼쪽 그림에 바로 나타납니다. 기본 상황을 고쳐서 저장하면 원래 상황은 그대로 있고 내 저장소에 새 상황이 생깁니다.</p>
+  <div class="two">
+    <figure><img src="manual/2-person.png" alt="인물 설정"><figcaption>인물: 표정, 얼굴 각도, 목소리</figcaption></figure>
+    <div>
+      <h3 style="margin-top:0">인물</h3>
+      <ul>
+        <li><b>상대 이름(역할)</b>: 같은 반 친구, 편의점 직원처럼 씁니다.</li>
+        <li><b>나이대·성별·옷</b>: 학생/어른/어르신, 교복·편한 옷·앞치마·정장·의사 가운·작업 조끼. <kbd>🎲 다른 모습</kbd>으로 머리 모양과 색이 바뀝니다.</li>
+        <li><b>표정</b> 8가지: 무표정·웃음·활짝 웃음·화남·짜증·슬픔·걱정·놀람.</li>
+        <li><b>얼굴 각도</b>: 막대 세 개로 왼쪽↔오른쪽, 위↔아래, 갸웃 기울기를 정합니다. <kbd>정면으로</kbd>를 누르면 처음으로 돌아갑니다.</li>
+        <li><b>목소리</b>: 남·여 목소리, 나이 5가지(어린이·청소년~노년), 말투 6가지(다정하게·활기차게·단호하게·무뚝뚝하게·천천히 또박또박·낮고 무겁게). <kbd>🔊 들어 보기</kbd>로 확인합니다.</li>
+        <li><b>사진 인물</b>: 「사진」을 고르면 실사 사진(AI 생성, 실존 인물 아님)이나 직접 넣은 사진을 쓸 수 있고, 말할 때 눈과 입이 움직입니다. 사진은 표정을 바꿀 수 없습니다.</li>
+      </ul>
+    </div>
+  </div>
+  <figure><img src="manual/2-lines.png" alt="상황과 대사 설정"><figcaption>상황(제목·분류·기술·배경·설명)과 대사 자동 만들기, 대사 입력</figcaption></figure>
+  <h3>상황과 배경</h3>
+  <p>제목, 분류, 자기옹호 기술(거절하기·도움 요청하기·다시 물어보기·내 권리 말하기·내 생각·선택 말하기·불편함·아픔 알리기·필요한 지원 요청하기)을 고르고, 배경 15가지(교실·복도·급식실·편의점·식당·버스 정류장·버스 안·병원·사무실·작업장·길거리·공원·집·주민센터·온라인 대화) 가운데 하나를 누릅니다. 「상황 설명」은 연습을 시작할 때 읽어 줍니다.</p>
+  <h3>대사 입력</h3>
+  <table>
+    <tr><th>🗨️ 상대가 하는 말</th><td>상대의 대사입니다. 대사마다 표정을 따로 고를 수 있습니다(예: 두 번째 말에서 화난 표정). 비워 두면 내가 먼저 말하는 대화가 됩니다. 괄호 속 글 <code>(끼어들며)</code>은 읽지 않습니다.</td></tr>
+    <tr><th>🙋 내가 할 말</th><td>학생이 익힐 <b>자기옹호 대사</b>입니다. 꼭 넣어야 합니다.</td></tr>
+    <tr><th>😶 소극적 · 😠 공격적</th><td>「알맞은 말 고르기」에서 함께 보여 줄 말입니다. 비우면 보기에서 빠집니다.</td></tr>
+    <tr><th>💡 도움말</th><td>모범 대사 아래에 나오는 한 줄 설명입니다.</td></tr>
+    <tr><th>🏁 마지막 말</th><td>연습 끝에 상대가 하는 말입니다(예: "알겠어. 미안해.").</td></tr>
+  </table>
+  <h3>✨ 대사 자동 만들기</h3>
+  <p>「상대가 하는 말」「내 마음·이유」「내가 바라는 것」 세 가지만 쓰고 높임말/반말을 고르면, 고른 자기옹호 기술의 말하기 순서에 맞춰 대화 3개(처음 말하기 → 다시 말하기 → 도움 청하기)를 만들어 줍니다. 만든 뒤 자유롭게 고치세요.</p>
+  <h3>저장과 나누기</h3>
+  <ul>
+    <li><kbd>💾 내 저장소에 저장</kbd> 이 기기의 브라우저에 저장합니다.</li>
+    <li><kbd>🔗 링크·QR로 나누기</kbd> 상황이 통째로 담긴 링크와 QR을 만듭니다. 학생이 태블릿으로 QR을 찍으면 바로 그 상황이 열립니다(서버에 저장하지 않으며, 넣은 사진은 담기지 않습니다).</li>
+  </ul>
+
+  <h2 id="play">4. ③ 연습하기와 읽기 기능</h2>
+  <figure><img src="manual/3-intro.png" alt="연습 시작 화면"><figcaption>상황 알기: 상황 설명과 말하기 순서를 읽어 줍니다.</figcaption></figure>
+  <div class="two">
+    <figure><img src="manual/3-choose.png" alt="알맞은 말 고르기"><figcaption>알맞은 말 고르기: 틀리면 까닭을 알려 주고 다시 고릅니다.</figcaption></figure>
+    <figure><img src="manual/3-say.png" alt="따라 말하기"><figcaption>따라 말하기: 듣기, 녹음, 스스로 점검</figcaption></figure>
+  </div>
+  <ol>
+    <li><b>상황 알기</b> — <kbd>🔊 읽어 주기</kbd>로 설명을 듣고 <kbd>시작하기 ▶</kbd>를 누릅니다.</li>
+    <li><b>상대의 말 듣기</b> — 인물이 정해 둔 표정과 목소리로 말합니다. <kbd>🔊 상대 말 다시 듣기</kbd>, <kbd>글자 숨기기</kbd>, <kbd>넘어가기</kbd>를 쓸 수 있습니다.</li>
+    <li><b>알맞은 말 고르기</b> — 보기마다 <kbd>🔊</kbd>가 있어 글을 읽기 어려운 학생도 듣고 고를 수 있습니다.</li>
+    <li><b>따라 말하기</b> — <kbd>🔊 들어 보기</kbd>로 모범 대사를 듣고 소리 내어 말합니다. <kbd>🎙 내 목소리 녹음</kbd> → <kbd>▶ 내 목소리 듣기</kbd>로 내 말을 다시 들어 봅니다.</li>
+    <li><b>스스로 점검</b> — 😀 잘했어요 · 🙂 보통이에요 · 💪 다시 연습할래요.</li>
+  </ol>
+
+  <h2 id="real">5. 실전 모드: 카메라·마이크·녹화</h2>
+  <figure><img src="manual/3-rec.png" alt="녹화 영상의 한 장면"><figcaption>녹화 영상: 배경, 상대 인물, 내 모습, 자막이 한 화면에 담깁니다. (그림의 초록 화면 자리에 학생의 카메라 모습이 나옵니다.)</figcaption></figure>
+  <ul>
+    <li>① 상황 고르기의 <b>실전 모드</b>를 「카메라·마이크로 참여하기」 또는 「참여하고 영상으로 녹화하기」로 바꾸거나, 연습 화면 위쪽의 <kbd>📷 카메라·마이크</kbd>, <kbd>⏺ 녹화</kbd>를 누릅니다.</li>
+    <li>브라우저가 카메라·마이크 사용을 물으면 <b>허용</b>을 누릅니다.</li>
+    <li>내 모습이 화면 오른쪽 아래에 나오고, <b>목소리 크기 막대</b>가 움직입니다. 내 차례에 목소리가 작으면 「🔈 조금 더 크게」, 알맞으면 「👍 잘 들려요」가 나옵니다.</li>
+    <li>연습을 마치면 녹화가 끝나고, 영상을 바로 보고 <kbd>⬇ 영상 저장하기</kbd>로 받을 수 있습니다. 컴퓨터 저장 폴더를 정해 두었다면 「영상」 폴더에 자동으로 저장됩니다.</li>
+  </ul>
+  <div class="note">상대의 목소리는 스피커 소리가 마이크로 들어가 함께 녹음됩니다. 이어폰을 쓰면 상대 목소리는 녹음되지 않으므로, 영상에는 상대의 말이 <b>자막</b>으로 들어갑니다.</div>
+  <div class="note safe">영상과 소리는 인터넷으로 보내지 않고 이 기기 안에서만 만들어집니다. 저장하지 않으면 창을 닫을 때 사라집니다. 녹화는 학생과 보호자의 동의를 받고, 저장한 영상은 학교의 개인 정보 관리 기준에 따라 보관하세요.</div>
+
+  <h2 id="review">6. ④ 돌아보기와 기록 저장소</h2>
+  <figure><img src="manual/4-review.png" alt="돌아보기 화면"><figcaption>돌아보기: 이름을 쓰고 연습 내용을 살펴본 뒤 인쇄할 수 있습니다.</figcaption></figure>
+  <p>연습을 끝까지 마치면 기록이 한 줄 남습니다(날짜, 이름, 상황, 기술, 연습 방법, 한 번에 고른 수, 스스로 점검, 잘한 점, 더 잘하고 싶은 점, 영상 파일 이름).</p>
+  <figure><img src="manual/4-records.png" alt="연습 기록 저장소"><figcaption>연습 기록 저장소</figcaption></figure>
+  <h3>컴퓨터에 저장 폴더 만들기</h3>
+  <ol>
+    <li><kbd>📁 컴퓨터 저장 폴더 정하기</kbd>를 누르고 「문서」나 「바탕 화면」 같은 곳을 고릅니다.</li>
+    <li>그 안에 <b>「자기옹호 연습 기록」</b> 폴더가 만들어지고, 다음 파일이 저장됩니다.
+      <table>
+        <tr><th>연습기록.csv</th><td>모든 연습 기록. 엑셀이나 한셀에서 열 수 있습니다.</td></tr>
+        <tr><th>상황저장소.json</th><td>내 저장소의 상황 전체(백업). ① 화면의 「가져오기」로 다시 넣을 수 있습니다.</td></tr>
+        <tr><th>영상 폴더</th><td>녹화한 영상 파일(이름_상황_날짜.webm)</td></tr>
+      </table></li>
+    <li>그 뒤로는 연습을 마칠 때마다 자동으로 저장됩니다. 브라우저를 새로 열었을 때는 <kbd>💾 지금 폴더에 저장</kbd>을 한 번 눌러 다시 허용해 주세요.</li>
+  </ol>
+  <div class="note">폴더 저장은 <b>컴퓨터의 크롬·엣지</b>에서 됩니다. 태블릿·휴대폰이나 다른 브라우저에서는 <kbd>⬇ 기록 파일(CSV) 받기</kbd>와 <kbd>⬇ 영상 저장하기</kbd>를 쓰세요. 「연습기록.csv」가 엑셀에서 열려 있으면 저장되지 않으니 닫아 주세요.</div>
+
+  <h2 id="sheet">7. ⑤ 학습지 만들기와 인쇄</h2>
+  <div class="two">
+    <figure><img src="manual/5-sheet.png" alt="학습지"><figcaption>학습지 미리 보기</figcaption></figure>
+    <div>
+      <p>카드의 <kbd>📄 학습지</kbd> 또는 ⑤ 학습지를 누르고, 넣을 활동에 표시합니다.</p>
+      <table>
+        <tr><th>상황 알기</th><td>상황 그림과 설명, 어디·누구·무슨 일 질문</td></tr>
+        <tr><th>말하기 순서</th><td>자기옹호 기술의 4단계</td></tr>
+        <tr><th>알맞은 말 고르기</th><td>상대의 말에 알맞은 말에 ●표</td></tr>
+        <tr><th>따라 쓰기</th><td>흐린 글씨 따라 쓰기</td></tr>
+        <tr><th>빈칸 채우기</th><td>보기 낱말로 빈칸 채우기</td></tr>
+        <tr><th>내 말로 쓰기</th><td>말풍선에 내 대답 쓰기</td></tr>
+        <tr><th>스스로 점검</th><td>다섯 가지 점검표</td></tr>
+        <tr><th>정답(교사용)</th><td>다음 쪽에 정답과 도움말</td></tr>
+        <tr><th>연습 QR</th><td>찍으면 이 상황의 연습 화면이 열립니다</td></tr>
+      </table>
+      <p><kbd>🖨 학습지 인쇄하기</kbd>를 누르고, 인쇄 창에서 「PDF로 저장」을 고르면 파일로 남길 수 있습니다. 글자를 「크게」로 바꿀 수 있습니다.</p>
+    </div>
+  </div>
+
+  <h2 id="tips">8. 수업에서 쓰는 방법</h2>
+  <table>
+    <tr><th>함께 보기</th><td>큰 화면에 띄우고 <kbd>⛶ 전체 화면</kbd>. 상황 설명을 함께 듣고, 보기를 손으로 가리키며 고릅니다.</td></tr>
+    <tr><th>단계 올리기</th><td>듣고 따라 말하기 → 알맞은 말 고르기 → 스스로 말하기 → 글자 숨기기 → 실전 모드(녹화) 순서로 도움을 줄여 갑니다.</td></tr>
+    <tr><th>인물 바꾸기</th><td>같은 대사를 표정(웃음 → 짜증 → 화남), 말투(다정하게 → 단호하게), 얼굴 각도를 바꿔 가며 연습하면 낯선 상대에게도 말할 힘이 생깁니다.</td></tr>
+    <tr><th>우리 반 상황</th><td>학생이 실제로 겪은 일을 「새 상황 만들기」로 만들고, 아는 사람의 사진(허락받은 것)을 넣으면 실제 상황으로 옮겨 가기 쉽습니다.</td></tr>
+    <tr><th>영상 되돌아보기</th><td>녹화한 영상을 함께 보며 눈맞춤·목소리 크기·말의 내용을 칭찬하고, 학습지의 스스로 점검표에 표시합니다.</td></tr>
+    <tr><th>가정 연계</th><td>학습지의 QR이나 링크를 가정으로 보내 같은 상황을 집에서도 연습합니다.</td></tr>
+  </table>
+  <div class="note safe">안전·관계 상황(모르는 사람, 온라인, 싫은 접촉)은 교사가 함께하며, 연습 뒤에 나오는 안내(자리를 피하기, 믿는 어른에게 알리기, 112)를 꼭 함께 읽어 주세요.</div>
+
+  <h2 id="faq">9. 안 될 때 살펴보기</h2>
+  <table>
+    <tr><th>소리가 안 나요</th><td>기기 소리를 켜고, 크롬·엣지로 여세요. 화면 아래에 「한국어 음성을 찾지 못했습니다」가 보이면 엣지를 쓰거나 기기 설정에서 한국어 음성을 설치합니다.</td></tr>
+    <tr><th>남·여 목소리가 비슷해요</th><td>기기에 한국어 음성이 하나뿐이면 높낮이로만 구분합니다. 엣지 브라우저는 남·여 음성이 여러 개 있습니다.</td></tr>
+    <tr><th>카메라·마이크가 안 켜져요</th><td>주소창 왼쪽 자물쇠(사이트 설정)에서 카메라·마이크를 「허용」으로 바꾸고 새로 고칩니다. 다른 프로그램(화상 회의 등)이 카메라를 쓰고 있으면 닫아 주세요.</td></tr>
+    <tr><th>영상이 안 열려요</th><td>영상은 webm 형식입니다. 크롬·엣지 창에 끌어다 놓으면 재생됩니다.</td></tr>
+    <tr><th>저장한 상황이 사라졌어요</th><td>내 저장소는 그 기기의 그 브라우저에 저장됩니다. 방문 기록을 지우면 함께 지워지므로 「내보내기」나 컴퓨터 저장 폴더로 백업해 두세요.</td></tr>
+    <tr><th>QR이 안 만들어져요</th><td>대사가 아주 길면 QR에 담을 수 없습니다. 링크를 복사해 보내 주세요.</td></tr>
+  </table>
+
+  <h2 id="privacy">10. 개인 정보와 오픈 소스</h2>
+  <ul>
+    <li>이 사이트에는 서버가 없습니다. 상황, 기록, 넣은 사진, 녹음, 영상은 모두 <b>사용하는 기기 안에만</b> 있으며 어디로도 보내지 않습니다.</li>
+    <li>목소리는 브라우저의 음성 읽기 기능으로 만듭니다. 사진을 처음 넣을 때 얼굴 인식 도구를 내려받지만, 사진 자체는 보내지 않습니다.</li>
+    <li>인물·배경 그림은 이 사이트가 직접 그린 것이고, 사진 인물은 AI로 만든 실존하지 않는 인물입니다.</li>
+  </ul>
+  <table>
+    <tr><th>MediaPipe</th><td>넣은 사진에서 눈·입 위치 찾기 (Google, Apache-2.0) — github.com/google-ai-edge/mediapipe</td></tr>
+    <tr><th>driver.js</th><td>화면 안내 (Kamran Ahmed, MIT) — github.com/kamranahmedse/driver.js</td></tr>
+    <tr><th>qrcode-generator</th><td>QR 만들기 (Kazuhiko Arase, MIT) — github.com/kazuhikoarase/qrcode-generator</td></tr>
+    <tr><th>Pretendard</th><td>글꼴 (길형진, SIL OFL) — github.com/orioncactus/pretendard</td></tr>
+  </table>
+  <a class="go" href="./">▶ 자기옹호 연습 열기</a>
+</div>
+</body>
+</html>
