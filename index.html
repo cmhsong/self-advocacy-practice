@@ -150,7 +150,8 @@ body.instage{overflow:hidden}
 .stagebox{flex:1;min-height:32vh;position:relative}
 #st-scene{position:absolute;inset:0;border-radius:0;aspect-ratio:auto}
 .campip{position:absolute;left:75%;top:50%;width:23%;aspect-ratio:4/3;border:4px solid #fff;border-radius:14px;overflow:hidden;background:#000;z-index:2;box-shadow:0 6px 24px #0008;touch-action:none;cursor:move;user-select:none}
-.campip.locked{cursor:default;border-color:#ffe08a}
+.campip.locked{cursor:default}
+#pip-lock,#pip-big,#pip-small,#pip-grip{display:none!important}
 #st-camcut{position:absolute;inset:0;width:100%;height:100%;display:none}
 .campip.cut{background:transparent;border-color:transparent;box-shadow:none;overflow:visible}
 .campip.cut.locked{border-color:transparent}
@@ -159,7 +160,7 @@ body.instage{overflow:hidden}
 .campip .pipbar{position:absolute;right:6px;top:34px;display:flex;flex-direction:column;gap:4px;opacity:.92}
 .campip .pipbar button{border:0;border-radius:999px;background:#000b;color:#fff;font-weight:800;font-size:.78rem;padding:3px 9px;line-height:1.3}
 .campip .pipbar button[aria-pressed="true"]{background:#ffe08a;color:#222}
-.campip.locked .pipbar button:not(#pip-lock){display:none}
+
 .campip .grip{position:absolute;left:0;bottom:0;width:30px;height:30px;cursor:nesw-resize;background:linear-gradient(45deg,#fff 0 38%,transparent 38%);opacity:.9}
 .campip.locked .grip{display:none}
 .campip video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
@@ -334,7 +335,7 @@ td.n{width:44px;text-align:center;font-weight:800}
       </div>
     </div>
     <div class="lib" id="lib"></div>
-    <p class="hint" style="margin:16px 0 0">🎥 상황 카드의 「실전」을 누르면 실전 모의 상황이 시작됩니다. 카메라·마이크, 녹화와 저장, 카메라 창 크기 조절·고정은 실전 모의 상황에서만 씁니다. 실전에서는 내 모습이 화면에 함께 나오고, 목소리 크기를 막대로 볼 수 있습니다. 녹화하면 배경·상대 인물·내 모습·자막이 한 영상으로 만들어집니다. 영상과 소리는 인터넷으로 보내지 않고 <b>이 기기 안에서만</b> 만들어지며, 저장하지 않으면 창을 닫을 때 사라집니다. 녹화는 학생과 보호자의 동의를 받고 사용하세요.</p>
+    <p class="hint" style="margin:16px 0 0">🎥 상황 카드의 「실전」을 누르면 실전 모의 상황이 시작됩니다. 카메라·마이크, 녹화와 저장은 실전 모의 상황에서만 씁니다. 실전에서는 내 모습이 화면에 함께 나오고, 목소리 크기를 막대로 볼 수 있습니다. 녹화하면 배경·상대 인물·내 모습·자막이 한 영상으로 만들어집니다. 영상과 소리는 인터넷으로 보내지 않고 <b>이 기기 안에서만</b> 만들어지며, 저장하지 않으면 창을 닫을 때 사라집니다. 녹화는 학생과 보호자의 동의를 받고 사용하세요.</p>
     <p class="hint" id="voiceinfo" style="margin:16px 0 0"></p>
   </section>
 

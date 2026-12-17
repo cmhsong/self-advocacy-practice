@@ -161,23 +161,29 @@ function speakParts(parts,onstart,onend){
   if(!parts.length){ setTimeout(done,0); return; }
   const chars=parts.reduce((a,p)=>a+p.t.length,0);
   if(!synth){ onstart&&onstart(); parts.forEach(p=>p.on&&p.on()); speakGuard=setTimeout(done,900+chars*90); return; }
-  synth.cancel();
-  utters=parts.map((c,i)=>{                 /* 참조를 잡아 두지 않으면 크롬에서 onend가 빠질 수 있다 */
-    const u=new SpeechSynthesisUtterance(c.t); u.lang='ko-KR'; if(c.voice) u.voice=c.voice;
+  const busy=synth.speaking||synth.pending; synth.cancel();
+  let started=false, tries=0, watch=0;
+  const make=()=>parts.map((c,i)=>{          /* 참조를 잡아 두지 않으면 크롬에서 onend가 빠질 수 있다 */
+    const u=new SpeechSynthesisUtterance(c.t); u.lang='ko-KR'; if(c.voice) u.voice=c.voice; u.volume=1;
     u.pitch=cl(c.pitch||1,.3,2); u.rate=cl(c.rate||1,.5,2);
-    u.onstart=()=>{ if(my!==speakToken) return; if(i===0) onstart&&onstart(); c.on&&c.on(); };
-    if(i===parts.length-1) u.onend=done;
-    u.onerror=done;
+    u.onstart=()=>{ if(my!==speakToken) return; clearTimeout(watch); if(i===0&&!started) onstart&&onstart(); started=true; c.on&&c.on(); };
+    if(i===parts.length-1) u.onend=()=>{ clearTimeout(watch); done(); };
+    /* 앞 소리를 끊은 직후에는 새 말이 소리 없이 취소되는 일이 있다 → 한 번 더 말한다 */
+    u.onerror=()=>{ if(my!==speakToken) return; if(!started&&tries<2) again(); else { clearTimeout(watch); done(); } };
     return u;
   });
-  setTimeout(()=>{ if(my===speakToken) utters.forEach(u=>synth.speak(u)); },80);
-  speakGuard=setTimeout(done,4000+chars*650);   /* 음성이 없는 기기에서도 멈추지 않게 */
+  const say=()=>{ if(my!==speakToken||started||tries>=2) return; tries++; utters=make(); try{ synth.resume(); }catch(e){} utters.forEach(u=>synth.speak(u));
+    clearTimeout(watch); watch=setTimeout(()=>{ if(my===speakToken&&!started&&tries<2) again(); },2500); };   /* 2.5초 안에 소리가 안 나면 다시 */
+  let wait=0; const again=()=>{ clearTimeout(wait); clearTimeout(watch); wait=setTimeout(()=>{ if(my!==speakToken||started) return; synth.cancel(); setTimeout(say,300); },0); };
+  setTimeout(say,busy?280:80);
+  speakGuard=setTimeout(done,6000+chars*650);   /* 음성이 없는 기기에서도 멈추지 않게 */
 }
 const speedNow=()=>parseFloat(state.speed)||1;
 /* 인물의 목소리로 말하기 */
 function speakAs(text,w,onstart,onend){
   const tone=TONES[w.tone], vo=voiceOf(w), V=voiceFor(vGender(w),voiceNo(w));
-  speakParts(toneChunks(speechText(text),tone).map(c=>({t:c.t, voice:V.voice, pitch:tone.pitch*vo[2]*V.shift*c.p, rate:tone.rate*vo[3]*speedNow()*c.r})),onstart,onend);
+  /* 문장을 조각내지 않고 통째로 말해야 끊김 없이 자연스럽고, 조각이 빠져 안 들리는 일도 없다 */
+  speakParts(sentences(speechText(text)).map(t=>({t, voice:V.voice, pitch:tone.pitch*vo[2]*V.shift, rate:tone.rate*vo[3]*speedNow()})),onstart,onend);
 }
 /* 읽어 주는 목소리(설명·보기·모범 대사): 읽는 곳을 노랗게 표시한다 */
 function readList(items,onend){
@@ -531,8 +537,7 @@ function paintStage(){
   } else if(P==='free'&&S.real){   /* 실전: 답변 예시를 숨기고 스스로 말한다 */
     body=`<div class="model" id="st-free"><div class="k">🙋 내 말로 대답해 보세요 · 상대를 보고 소리 내어 말해요</div>
       ${S.total?`<div class="anstime" id="st-time"><b></b><span><i></i></span><button class="btn ghost small" data-s="pause">${S.paused?'▶ 계속':'⏸ 멈춤'}</button><button class="btn ghost small" data-s="more">＋10초</button></div>`:''}
-      <div class="row" style="margin-top:10px"><button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button><button class="btn ghost small" data-s="model">💡 예시 답 보기</button></div>
-      <div class="rate" id="st-rate">스스로 점검 ${Object.keys(RATE).map(k=>`<button data-s="rate" data-v="${k}" aria-pressed="${S.log[S.i].rate===k}">${RATE[k]}</button>`).join('')}</div></div>`;
+      <div class="row" style="margin-top:10px"><button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button><button class="btn ghost small" data-s="model">💡 예시 답 보기</button></div></div>`;
     ctrl=`<button class="btn ghost" data-s="prev"${S.i>0?'':' disabled'}>◀ 이전</button>`+again+`<button class="btn" data-s="next">${last?(cur.end.trim()?'마무리 듣기 ▶':'연습 마치기 ✔'):'다음 대화 ▶'}</button>`;
   } else if(P==='free'){
     body=`<div class="model" id="st-free"><div class="k">🙋 내 말로 대답해 보세요</div>${t.tip?`<div class="tip">💡 ${esc(t.tip)}</div>`:''}</div>`;
@@ -541,7 +546,7 @@ function paintStage(){
     body=`${S.fb==='good'?`<div class="fb good" id="st-fb" style="margin:0 0 8px">${FB.good}</div>`:''}
       <div class="model"><div class="k">🙋 이렇게 말해요 · 소리 내어 따라 말해 보세요</div><div class="line" id="st-line">${esc(t.good)}</div>${t.tip?`<div class="tip">💡 ${esc(t.tip)}</div>`:''}
       <div class="row" style="margin-top:10px"><button class="btn small" data-s="rmodel">🔊 들어 보기</button>${S.real?'<button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button>':''}</div>
-      <div class="rate" id="st-rate">스스로 점검 ${Object.keys(RATE).map(k=>`<button data-s="rate" data-v="${k}" aria-pressed="${S.log[S.i].rate===k}">${RATE[k]}</button>`).join('')}</div></div>`;
+      ${S.real?'':`<div class="rate" id="st-rate">스스로 점검 ${Object.keys(RATE).map(k=>`<button data-s="rate" data-v="${k}" aria-pressed="${S.log[S.i].rate===k}">${RATE[k]}</button>`).join('')}</div>`}</div>`;
     ctrl=`<button class="btn ghost" data-s="prev"${S.i>0?'':' disabled'}>◀ 이전</button>`+again+`<button class="btn" data-s="next">${last?(cur.end.trim()?'마무리 듣기 ▶':'연습 마치기 ✔'):'다음 대화 ▶'}</button>`;
   } else if(P==='after'){
     body=`<div class="card intro"><h2>🎉 참 잘했어요!</h2><p class="desc" id="st-after">${sentHTML(cur.after||'내 생각과 마음을 또렷하게 말하는 연습을 했어요.')}</p>${videoHTML()}</div>`;
@@ -555,17 +560,16 @@ function paintStage(){
 }
 /* 카메라 창: 끌어서 옮기기 · 크기 바꾸기 · 고정 */
 const PIP0={v:2,x:.58,y:.17,w:.34,lock:false,cut:false};   /* 실전: 나는 오른쪽, 상대는 왼쪽 */
-function pipFix(){
-  if(state.pip&&state.pip.v!==2) state.pip=null;
+function pipFix(){   /* 카메라 창은 오른쪽에 크게 고정한다 (옮기기·크기 조절 없음) */
   const p=state.pip=Object.assign({},PIP0,state.pip||{}), box=$('campip').parentElement, bw=box.clientWidth||1280, bh=box.clientHeight||720;
-  p.w=cl(+p.w||PIP0.w,.12,.7); let hf=p.w*bw*.75/bh; if(hf>.96){ p.w=.96*bh/(bw*.75); hf=.96; }
-  p.x=cl(+p.x||0,0,1-p.w); p.y=cl(+p.y||0,0,1-hf); return {p,hf};
+  p.v=3; p.lock=true; p.w=.46; let hf=p.w*bw*.75/bh; if(hf>.82){ p.w=.82*bh/(bw*.75); hf=.82; }
+  p.x=1-p.w-.025; p.y=Math.max(.15,(1-hf)/2+.03); if(p.y+hf>.99) p.y=.99-hf; return {p,hf};
 }
 function pipApply(){
   const {p}=pipFix(), el=$('campip'), b=$('pip-lock');
   el.style.left=(p.x*100)+'%'; el.style.top=(p.y*100)+'%'; el.style.width=(p.w*100)+'%';
   el.classList.toggle('cut',!!(p.cut&&cam&&cam.cutReady)); $('pip-cut').setAttribute('aria-pressed',!!p.cut); $('pip-cut').textContent=p.cut?'✂️ 장면 속 (끄기)':'✂️ 장면 속으로';
-  el.classList.toggle('locked',!!p.lock); b.setAttribute('aria-pressed',!!p.lock); b.textContent=p.lock?'📌 고정됨':'📌 고정';
+  el.classList.add('locked'); b.setAttribute('aria-pressed',!!p.lock); b.textContent=p.lock?'📌 고정됨':'📌 고정';
 }
 function initPip(){
   const el=$('campip'), box=el.parentElement; let drag=null;
@@ -578,7 +582,7 @@ function initPip(){
   const end=()=>{ if(drag){ drag=null; save(); } }; el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   $('pip-lock').onclick=()=>{ state.pip.lock=!state.pip.lock; save(); pipApply(); toast(state.pip.lock?'📌 카메라 창을 고정했습니다.':'카메라 창을 다시 옮기거나 크기를 바꿀 수 있습니다.'); };
   const size=d=>{ const p=state.pip, c=p.x+p.w/2; p.w=cl(p.w+d,.12,.7); p.x=c-p.w/2; save(); pipApply(); };
-  $('pip-cut').onclick=()=>{ const p=state.pip; p.cut=!p.cut; if(p.cut&&p.w<.32){ const c=p.x+p.w/2; p.w=.36; p.x=c-p.w/2; p.y=1; } save(); pipApply(); if(p.cut) toast('✂️ 내 배경을 지우고 장면 속으로 들어갑니다. (처음에는 조금 걸려요)'); };
+  $('pip-cut').onclick=()=>{ const p=state.pip; p.cut=!p.cut; save(); pipApply(); if(p.cut) toast('✂️ 내 배경을 지우고 장면 속으로 들어갑니다. (처음에는 조금 걸려요)'); };
   $('pip-big').onclick=()=>size(.05); $('pip-small').onclick=()=>size(-.05);
   window.addEventListener('resize',()=>{ if(cam) pipApply(); }); pipFix();
 }
