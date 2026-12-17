@@ -103,6 +103,7 @@ dialog.shoot::backdrop{background:#0009}
 
 /* 1단계: 상황 고르기 */
 .optbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;background:#f3f6fa;border-radius:12px;padding:12px;margin-bottom:14px}
+.anstime{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}.anstime b{min-width:150px}.anstime span{flex:1;min-width:120px;height:14px;background:#e3e9f0;border-radius:7px;overflow:hidden}.anstime i{display:block;height:100%;background:#58c79a;transition:width .25s linear}
 .optbar label{font-weight:700;font-size:.85rem;display:grid;gap:4px}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
 .sc{border:2px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;display:flex;flex-direction:column}
@@ -309,6 +310,7 @@ td.n{width:44px;text-align:center;font-weight:800}
       <label>말 빠르기 <select id="o-speed"><option value="0.75">느리게</option><option value="0.9">조금 느리게</option><option value="1">보통</option><option value="1.15">빠르게</option></select></label>
       <label>글자 <select id="o-text"><option value="show">보여 주기</option><option value="hide">숨기기 (듣기만)</option></select></label>
       <label>읽어 주기 <select id="o-auto"><option value="on">자동으로 읽어 주기</option><option value="off">🔊 누를 때만 읽기</option></select></label>
+      <label>실전 대답 시간 <select id="o-wait"><option value="0">직접 넘기기 (시간 없음)</option><option value="5">5초</option><option value="10">10초</option><option value="15">15초</option><option value="20">20초</option><option value="30">30초</option><option value="45">45초</option><option value="60">1분</option></select></label>
     </div>
     <div class="row" style="justify-content:space-between">
       <div class="chips" id="cats" role="group" aria-label="분류"></div>

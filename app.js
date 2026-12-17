@@ -43,7 +43,7 @@ let mine=ls(MKEY,[]); mine=Array.isArray(mine)?mine.map(norm):[];
 let customs=ls(PKEY,[]); if(!Array.isArray(customs)) customs=[];
 let ubgs=ls(BKEY,[]); if(!Array.isArray(ubgs)) ubgs=[]; ubgs.forEach(b=>{ if(b&&b.id&&b.data) BG_USER[b.id]=b.data; });
 let recs=ls(RKEY,[]); if(!Array.isArray(recs)) recs=[];
-let state=Object.assign({cur:null,mode:'choose',speed:'0.9',text:'show',auto:'on',cam:'off',name:'',cat:'all',pip:null},ls(SKEY,{}));
+let state=Object.assign({cur:null,mode:'choose',speed:'0.9',text:'show',auto:'on',cam:'off',wait:'15',name:'',cat:'all',pip:null},ls(SKEY,{}));
 let cur=norm(state.cur||BUILTIN[0]);
 const save=()=>{ state.cur=cur; lsSet(SKEY,state); };
 const saveMine=()=>lsSet(MKEY,mine);
@@ -215,7 +215,7 @@ function initLib(){
     load(sc);
     if(b.dataset.a==='play') startPractice(); else if(b.dataset.a==='real') startPractice(true); else show(b.dataset.a==='edit'?2:5);
   });
-  [['o-mode','mode'],['o-speed','speed'],['o-text','text'],['o-auto','auto']].forEach(([id,k])=>{ $(id).value=state[k]; $(id).onchange=()=>{ state[k]=$(id).value; save(); }; });
+  [['o-mode','mode'],['o-speed','speed'],['o-text','text'],['o-auto','auto'],['o-wait','wait']].forEach(([id,k])=>{ $(id).value=state[k]; $(id).onchange=()=>{ state[k]=$(id).value; save(); }; });
   $('b-new').onclick=()=>{ load(norm({title:'새 상황',desc:'',who:{role:'상대',seed:newSeed(),expr:'neutral'},turns:[{them:'',good:''}]})); show(2); $('e-title').focus(); $('e-title').select(); };
   $('b-export').onclick=()=>{ if(!mine.length){ alert('내 저장소에 담은 상황이 없습니다.'); return; } download(`자기옹호_상황저장소_${today().date}.json`,new Blob([storeJSON()],{type:'application/json'})); };
   $('b-import').onclick=()=>{ $('impfile').value=''; $('impfile').click(); };
@@ -443,7 +443,7 @@ async function startPractice(real){
   real=real===true; const camMode=real?'rec':'off'; if(!real&&cam) camOff();   /* 실전 연습은 카메라·마이크를 켜고 영상으로 남긴다 */
   const turns=cur.turns.filter(t=>t.good.trim());
   if(!turns.length){ alert('「내가 할 말」을 한 개 이상 넣어 주세요.'); show(2); return; }
-  stopVoiceRec(); imgCache={};
+  ansStop(); hush(); stopVoiceRec(); imgCache={};
   if(vURL&&!vrec){ URL.revokeObjectURL(vURL); vURL=''; vBlob=null; vName=''; vSaved=''; }   /* 앞 연습의 영상은 새 연습을 시작하면 비운다 */
   S={turns,i:-1,phase:'intro',show:state.text==='show',real,log:turns.map(()=>({tries:0,rate:''})),opts:[],wrong:[],fb:'',line:'',expr:null,rec:null};
   show(3); setScene(cur.who.expr); paintStage();
@@ -456,7 +456,7 @@ function talk(on){ $('st-scene').classList.toggle('talking',on); $('st-who').cla
 function readIntro(){ const d=$('st-desc'); if(d) readSents(d); }
 function themSay(text,expr,then){ setScene(expr); S.line=text; paintStage(); speakAs(text,cur.who,()=>talk(true),()=>{ talk(false); then&&then(); }); }
 function goTurn(i){
-  stopVoiceRec(); hush(); S.i=i; S.wrong=[]; S.fb=''; const t=S.turns[i];
+  ansStop(); stopVoiceRec(); hush(); S.i=i; S.wrong=[]; S.fb=''; const t=S.turns[i];
   const o=[['good',t.good],['passive',t.passive],['aggressive',t.aggressive]].filter(x=>x[1].trim());
   for(let k=o.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [o[k],o[j]]=[o[j],o[k]]; }
   S.opts=o;
@@ -465,8 +465,23 @@ function goTurn(i){
 function afterThem(){
   talk(false);
   S.phase = S.real ? 'free' : state.mode==='choose'&&S.opts.length>1 ? 'choose' : state.mode==='free' ? 'free' : 'say';
+  if(S.real) ansStart();
   paintStage(); autoRead();
 }
+/* 실전: 대답할 시간을 주고, 시간이 지나면 다음 대화로 넘어간다 (0 = 직접 넘기기) */
+let ansTimer=0;
+function ansStop(){ clearInterval(ansTimer); ansTimer=0; }
+function ansStart(){
+  ansStop(); const sec=+state.wait||0; S.left=sec; S.total=sec; S.paused=false; if(!sec) return;
+  ansTimer=setInterval(()=>{
+    if(!S||S.phase!=='free'||!$('s3').classList.contains('on')) return ansStop();
+    if(S.paused||voiceRec) return;                 /* 멈춤 중이거나 목소리를 녹음하는 동안은 기다린다 */
+    S.left-=.25; ansShow();
+    if(S.left<=0){ ansStop(); nextStep(); }
+  },250);
+}
+function ansShow(){ const el=$('st-time'); if(!el||!S.total) return;
+  el.querySelector('i').style.width=cl(S.left/S.total*100,0,100)+'%'; el.querySelector('b').textContent=S.paused?'⏸ 멈춤':`⏳ 대답할 시간 ${Math.max(0,Math.ceil(S.left))}초`; }
 function autoRead(){
   if(state.auto!=='on'||!S) return; const t=S.turns[S.i], q=id=>$(id);
   if(S.phase==='choose') readOpts();
@@ -482,7 +497,7 @@ function pick(k){
   if(state.auto==='on') narrate(FB[k],$('st-fb'));
 }
 function nextStep(){ stopVoiceRec(); if(S.i<S.turns.length-1) goTurn(S.i+1); else finish(); }
-function finish(){ hush(); if(cur.end.trim()){ S.phase='end'; themSay(cur.end,cur.endExpr,toAfter); } else toAfter(); }
+function finish(){ ansStop(); hush(); if(cur.end.trim()){ S.phase='end'; themSay(cur.end,cur.endExpr,toAfter); } else toAfter(); }
 function toAfter(){
   talk(false); S.phase='after'; S.line='';
   if(!S.rec){ S.rec=addRecord(); syncDir(false); }
@@ -515,6 +530,7 @@ function paintStage(){
     ctrl=again+`<button class="btn ghost" data-s="ropts">🔊 보기 읽어 주기</button>`;
   } else if(P==='free'&&S.real){   /* 실전: 답변 예시를 숨기고 스스로 말한다 */
     body=`<div class="model" id="st-free"><div class="k">🙋 내 말로 대답해 보세요 · 상대를 보고 소리 내어 말해요</div>
+      ${S.total?`<div class="anstime" id="st-time"><b></b><span><i></i></span><button class="btn ghost small" data-s="pause">${S.paused?'▶ 계속':'⏸ 멈춤'}</button><button class="btn ghost small" data-s="more">＋10초</button></div>`:''}
       <div class="row" style="margin-top:10px"><button class="btn ghost small" data-s="rec" id="b-rec">🎙 내 목소리 녹음</button><button class="btn ghost small" data-s="play" id="b-play" disabled>▶ 내 목소리 듣기</button><button class="btn ghost small" data-s="model">💡 예시 답 보기</button></div>
       <div class="rate" id="st-rate">스스로 점검 ${Object.keys(RATE).map(k=>`<button data-s="rate" data-v="${k}" aria-pressed="${S.log[S.i].rate===k}">${RATE[k]}</button>`).join('')}</div></div>`;
     ctrl=`<button class="btn ghost" data-s="prev"${S.i>0?'':' disabled'}>◀ 이전</button>`+again+`<button class="btn" data-s="next">${last?(cur.end.trim()?'마무리 듣기 ▶':'연습 마치기 ✔'):'다음 대화 ▶'}</button>`;
@@ -531,7 +547,7 @@ function paintStage(){
     body=`<div class="card intro"><h2>🎉 참 잘했어요!</h2><p class="desc" id="st-after">${sentHTML(cur.after||'내 생각과 마음을 또렷하게 말하는 연습을 했어요.')}</p>${videoHTML()}</div>`;
     ctrl=`<button class="btn ghost" data-s="readafter">🔊 읽어 주기</button><button class="btn ghost" data-s="restart">🔁 다시 연습</button><button class="btn accent" data-s="review">돌아보기 ▶</button>`;
   }
-  $('st-body').innerHTML=body; $('st-ctrl').innerHTML=ctrl;
+  $('st-body').innerHTML=body; $('st-ctrl').innerHTML=ctrl; ansShow();
   $('b-cam').hidden=$('b-vrec').hidden=!S.real; $('s3').classList.toggle('realmode',!!S.real);
   $('b-cam').classList.toggle('on',!!cam); $('b-cam').textContent=cam?'📷 카메라·마이크 끄기':'📷 카메라·마이크';
   $('b-vrec').classList.toggle('recing',!!vrec); $('b-vrec').textContent=vrec?'⏹ 녹화 끝내기':'⏺ 녹화';
@@ -578,7 +594,9 @@ function initStage(){
     else if(a==='pick') pick(b.dataset.k);
     else if(a==='ropt'){ hush(); const o=S.opts.find(o=>o[0]===b.dataset.k); narrate(o[1],b.closest('.opt')); }
     else if(a==='ropts'){ hush(); readOpts(); }
-    else if(a==='model'){ hush(); S.phase='say'; paintStage(); autoRead(); }
+    else if(a==='pause'){ S.paused=!S.paused; paintStage(); }
+    else if(a==='more'){ S.left+=10; S.total=Math.max(S.total,S.left); ansShow(); }
+    else if(a==='model'){ ansStop(); hush(); S.phase='say'; paintStage(); autoRead(); }
     else if(a==='rmodel'){ hush(); narrate(t.good,$('st-line')); }
     else if(a==='rec') toggleVoiceRec();
     else if(a==='play'){ hush(); if(voiceURL) new Audio(voiceURL).play(); }
